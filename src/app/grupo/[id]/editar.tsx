@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View, type ScrollView, type TextInput } from 'react-native';
 
@@ -6,10 +6,12 @@ import { Boton, Campo, Cargando, Dialogo, Hoja, Pantalla, Parrafo, TextoError, u
 import { CartonPreparar, HOJA_CARTON } from '@/componentes/carton';
 import { Marcador } from '@/componentes/marcador';
 import { empezarPartida, guardarBorrador, leerGrupo, mensajeDe, type PartidaConCasillas } from '@/lib/datos';
+import { textos, useTextos } from '@/lib/idioma';
 import { COLUMNAS, MAXIMO, MINIMO, mezclar } from '@/lib/lineas';
 import { fondo } from '@/lib/tema';
 
 export default function Editar() {
+  const t = useTextos();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [partida, setPartida] = useState<PartidaConCasillas>();
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export default function Editar() {
     leerGrupo(id).then(
       (g) => {
         if (g?.ultima?.estado === 'borrador') setPartida(g.ultima);
-        else setError('Este grupo no tiene ningún bingo en preparación.');
+        else setError(textos().sinBorrador);
       },
       (e) => setError(mensajeDe(e)),
     );
@@ -29,7 +31,7 @@ export default function Editar() {
   return (
     <Pantalla>
       <TextoError>{error}</TextoError>
-      <Boton texto="Volver al grupo" onPress={() => router.dismissTo({ pathname: '/grupo/[id]', params: { id } })} />
+      <Boton texto={t.volverAlGrupo} onPress={() => router.dismissTo({ pathname: '/grupo/[id]', params: { id } })} />
     </Pantalla>
   );
 }
@@ -37,6 +39,7 @@ export default function Editar() {
 type Borrador = { titulo: string; frases: string[] };
 
 function Formulario({ partida }: { partida: PartidaConCasillas }) {
+  const t = useTextos();
   const [borrador, setBorrador] = useState<Borrador>({
     titulo: partida.titulo,
     frases: partida.casillas.map((c) => c.texto),
@@ -106,8 +109,8 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
           <View style={e.frase}>
             <Campo
               ref={campo}
-              etiqueta={`Frase ${elegida + 1} de ${total}`}
-              placeholder="Algo que pueda pasar"
+              etiqueta={t.fraseNumero(elegida + 1, total)}
+              placeholder={t.algoQuePase}
               value={frases[elegida]}
               maxLength={60}
               onChangeText={(texto) => cambiarFrases((f) => f.map((x, i) => (i === elegida ? texto : x)))}
@@ -118,15 +121,16 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
               returnKeyType="next"
             />
           </View>
-          <Boton texto="Siguiente" tipo="secundario" onPress={() => elegir(vacia(elegida), true)} />
+          <Boton texto={t.siguiente} tipo="secundario" onPress={() => elegir(vacia(elegida), true)} />
         </View>
       }
     >
+      <Stack.Screen options={{ title: t.preparar }} />
       <Marcador
-        titulo={borrador.titulo.trim() || 'Bingo sin título'}
+        titulo={borrador.titulo.trim() || t.sinTitulo}
         hechas={total - faltan}
         total={total}
-        detalle="Toca una casilla para escribir su frase"
+        detalle={t.tocaParaEscribir}
       />
       <View
         onLayout={({ nativeEvent: { layout } }) => {
@@ -137,51 +141,43 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
           <CartonPreparar frases={frases} elegida={elegida} onElegir={(p) => elegir(p)} />
         </Hoja>
       </View>
-      {total < MAXIMO ? <Boton texto="Añadir 4 frases más" tipo="secundario" onPress={anadirFila} /> : null}
+      {total < MAXIMO ? <Boton texto={t.anadirFrases} tipo="secundario" onPress={anadirFila} /> : null}
       <View style={e.acciones}>
-        <Boton texto="Mezclar las frases" tipo="enlace" onPress={() => cambiarFrases((f) => mezclar(f))} />
+        <Boton texto={t.mezclarFrases} tipo="enlace" onPress={() => cambiarFrases((f) => mezclar(f))} />
         {total > MINIMO ? (
           <Boton
-            texto="Quitar la última fila"
+            texto={t.quitarFila}
             tipo="enlace"
             onPress={() => (frases.slice(-COLUMNAS).some((f) => f.trim()) ? setConfirmando('quitar') : quitarFila())}
           />
         ) : null}
       </View>
       <Campo
-        etiqueta="Título del bingo"
+        etiqueta={t.tituloDelBingo}
         value={borrador.titulo}
         maxLength={40}
         onChangeText={(titulo) => setBorrador((b) => ({ ...b, titulo }))}
       />
       <Parrafo>{estado}</Parrafo>
       <Boton
-        texto={
-          faltan === 0
-            ? 'Empezar el bingo'
-            : faltan === 1
-              ? 'Falta 1 frase para empezar'
-              : `Faltan ${faltan} frases para empezar`
-        }
+        texto={faltan === 0 ? t.empezarBingo : t.faltanFrases(faltan)}
         onPress={() => setConfirmando('empezar')}
         desactivado={!listo}
       />
 
       {confirmando === 'empezar' ? (
-        <Dialogo titulo="¿Empezar el bingo?" onCerrar={() => setConfirmando(null)}>
-          <Parrafo>
-            Todo el grupo verá el cartón. Después podrás corregir el texto de una frase, pero no añadirlas ni quitarlas.
-          </Parrafo>
+        <Dialogo titulo={t.empezarTitulo} onCerrar={() => setConfirmando(null)}>
+          <Parrafo>{t.empezarDetalle}</Parrafo>
           <TextoError>{error}</TextoError>
-          <Boton texto="Empezar el bingo" onPress={() => void empezar()} desactivado={ocupado} />
-          <Boton texto="Seguir preparando" tipo="enlace" onPress={() => setConfirmando(null)} />
+          <Boton texto={t.empezarBingo} onPress={() => void empezar()} desactivado={ocupado} />
+          <Boton texto={t.seguirEditando} tipo="enlace" onPress={() => setConfirmando(null)} />
         </Dialogo>
       ) : null}
       {confirmando === 'quitar' ? (
-        <Dialogo titulo="¿Quitar la última fila?" onCerrar={() => setConfirmando(null)}>
-          <Parrafo>Se borrarán las frases que has escrito en ella.</Parrafo>
-          <Boton texto="Quitar la fila" onPress={quitarFila} />
-          <Boton texto="Cancelar" tipo="enlace" onPress={() => setConfirmando(null)} />
+        <Dialogo titulo={t.quitarFilaTitulo} onCerrar={() => setConfirmando(null)}>
+          <Parrafo>{t.quitarFilaDetalle}</Parrafo>
+          <Boton texto={t.quitarLaFila} onPress={quitarFila} />
+          <Boton texto={t.cancelar} tipo="enlace" onPress={() => setConfirmando(null)} />
         </Dialogo>
       ) : null}
     </Pantalla>
@@ -198,7 +194,7 @@ const ESPERA = 700;
 
 /** Guarda el borrador poco después de cada cambio y también al salir de la pantalla. */
 function useGuardadoSolo(id: string, borrador: Borrador) {
-  const [estado, setEstado] = useState('Se guarda solo.');
+  const [estado, setEstado] = useState(() => textos().seGuardaSolo);
   const guardado = useRef(borrador);
   const actual = useRef(borrador);
   // Los guardados van en fila para que uno viejo nunca pise a otro más nuevo.
@@ -208,13 +204,13 @@ function useGuardadoSolo(id: string, borrador: Borrador) {
     const tarea = cola.current.then(async () => {
       const b = actual.current;
       if (b === guardado.current || !b.titulo.trim()) return;
-      setEstado('Guardando…');
+      setEstado(textos().guardando);
       try {
         await guardarBorrador(id, b.titulo, b.frases);
         guardado.current = b;
-        setEstado('Guardado.');
+        setEstado(textos().guardadoSolo);
       } catch (e) {
-        setEstado(`Sin guardar: ${mensajeDe(e)}`);
+        setEstado(textos().sinGuardar(mensajeDe(e)));
         throw e;
       }
     });

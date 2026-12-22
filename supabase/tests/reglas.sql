@@ -140,7 +140,66 @@ select prueba.soy(:ana);
 select prueba.falla($$ update public.casillas set texto = 'x' $$, 'permission denied');
 select prueba.falla($$ insert into public.miembros select id, administrador from public.grupos $$, 'permission denied');
 select prueba.falla($$ select privado.guardar_frases(gen_random_uuid(), '{}') $$, 'permission denied');
+-- Colores: cada uno el suyo, y al salir queda libre
+select prueba.soy(:ana);
+select prueba.ok((select bool_and(color is null) from public.miembros), 'el color no viene puesto');
+select public.elegir_color(:'g', 3);
+select prueba.soy(:luis);
+select prueba.falla(format($$ select public.elegir_color(%L, 3) $$, :'g'), 'ya lo tiene otra persona');
+select prueba.falla(format($$ select public.elegir_color(%L, 12) $$, :'g'), 'no existe');
+select public.elegir_color(:'g', 4);
+select public.elegir_color(:'g', 5);
+select prueba.ok((select array_agg(color order by color) = '{3,5}' from public.miembros), 'colores elegidos');
+select prueba.soy(:eva);
+select prueba.falla(format($$ select public.elegir_color(%L, 1) $$, :'g'), 'No formas parte');
+
+-- Perfil y fotos
+select public.cambiar_nombre(' Eva ');
+select prueba.ok((select nombre = 'Eva' from public.perfiles), 'cambia su nombre');
+select prueba.falla($$ select public.cambiar_nombre('  ') $$, 'entre 1 y 30');
+select prueba.falla(format($$ select public.cambiar_foto_perfil('perfiles/%s/a.jpg') $$, :ana), 'no es válida');
+select prueba.falla($$ select public.cambiar_foto_perfil('https://otro.sitio/a.jpg') $$, 'no es válida');
+select public.cambiar_foto_perfil('perfiles/' || :eva || '/a-1.jpg');
+select prueba.ok((select foto like 'perfiles/%/a-1.jpg' from public.perfiles), 'pone su foto');
+select public.cambiar_foto_perfil(null);
+select prueba.ok((select foto is null from public.perfiles), 'quita su foto');
+insert into storage.objects (bucket_id, name) values ('fotos', 'perfiles/' || :eva || '/a.jpg');
+select prueba.falla(format($$ insert into storage.objects (bucket_id, name) values ('fotos', 'perfiles/%s/a.jpg') $$, :ana), 'row-level security');
+select prueba.falla(format($$ insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/%s/a.jpg') $$, :'g'), 'row-level security');
+select prueba.falla($$ insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/x/a.jpg') $$, 'row-level security');
+select prueba.falla(format($$ select public.cambiar_foto_grupo(%L, null) $$, :'g'), 'Solo el administrador');
+select prueba.soy(:luis);
+select prueba.falla(format($$ insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/%s/a.jpg') $$, :'g'), 'row-level security');
+select prueba.ok((select count(*) = 0 from storage.objects), 'nadie lista las fotos de otros');
+select prueba.soy(:ana);
+insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/' || :'g' || '/a.jpg');
+select public.cambiar_foto_grupo(:'g', 'grupos/' || :'g' || '/a.jpg');
+select prueba.ok((select foto is not null from public.grupos), 'pone la foto del grupo');
+
+-- Salir y eliminar
+select prueba.falla(format($$ select public.salir_de_grupo(%L) $$, :'g'), 'tienes que eliminarlo');
+select prueba.soy(:luis);
+select prueba.falla(format($$ select public.eliminar_grupo(%L) $$, :'g'), 'Solo el administrador');
+select public.salir_de_grupo(:'g');
+select prueba.ok((select count(*) = 0 from public.grupos), 'quien sale deja de ver el grupo');
+select prueba.soy(:eva);
+select public.unirse_a_grupo(:'c');
+select public.elegir_color(:'g', 5);
+select prueba.ok((select bool_and(marcada_en is not null) from public.casillas where partida_id = :'p'), 'las marcas de quien salió siguen');
 reset role;
+insert into auth.users select ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid, '{}' from generate_series(1, 11) n;
+insert into public.miembros (grupo_id, usuario_id)
+  select :'g', ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid from generate_series(1, 10) n;
+set role authenticated;
+select prueba.soy('00000000-0000-4000-9000-000000000011');
+select prueba.falla(format($$ select public.unirse_a_grupo(%L) $$, :'c'), 'caben 12');
+select prueba.soy(:eva);
+select prueba.ok(public.unirse_a_grupo(:'c') = :'g', 'quien ya está puede volver a usar el código');
+select prueba.soy(:ana);
+select public.eliminar_grupo(:'g');
+reset role;
+select prueba.ok((select count(*) = 0 from public.grupos) and (select count(*) = 0 from public.miembros)
+  and (select count(*) = 0 from public.partidas) and (select count(*) = 0 from public.casillas), 'eliminar lo borra todo');
 set role anon;
 select prueba.falla($$ select * from public.grupos $$, 'permission denied');
 select prueba.falla($$ select public.crear_grupo('x') $$, 'permission denied');
