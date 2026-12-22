@@ -66,7 +66,9 @@ export async function subirFoto(carpeta: string, { base64 }: FotoLista): Promise
     .upload(ruta, datos.buffer, { contentType: 'image/jpeg', cacheControl: '31536000' });
   if (error) {
     console.warn(error);
-    throw new Error(textos().sinConexion);
+    // La base de datos no deja pasar de un máximo de fotos por persona.
+    const llena = 'statusCode' in error && String(error.statusCode) === '403';
+    throw new Error(llena ? textos().demasiadasFotos : textos().sinConexion);
   }
   return ruta;
 }

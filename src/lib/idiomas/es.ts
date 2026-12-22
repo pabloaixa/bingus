@@ -98,6 +98,14 @@ export const es = {
   verPerfil: 'Ver perfil',
   hacerAdmin: 'Hacer administrador',
   quitarAdmin: 'Quitar como administrador',
+  expulsar: 'Expulsar del grupo',
+  expulsarTitulo: (nombre: string) => `¿Expulsar a ${nombre}?`,
+  expulsarDetalle:
+    'Dejará de ver el grupo y sus bingos. El código cambiará, para que no pueda volver a entrar con el de ahora.',
+  cambiarCodigo: 'Cambiar el código',
+  cambiarCodigoTitulo: '¿Cambiar el código?',
+  cambiarCodigoDetalle:
+    'El código de ahora y los enlaces que ya hayas enviado dejarán de funcionar. Quien ya está en el grupo se queda.',
   cambiarColor: 'Cambiar mi color',
   codigoParaUnirse: 'Código para unirse',
   copiarCodigo: 'Copiar el código',
@@ -139,6 +147,7 @@ export const es = {
   quitarFoto: 'Quitar la foto',
   permisoCamara: 'Bingus necesita permiso para usar la cámara. Puedes darlo en los ajustes del móvil.',
   fotoFallo: 'No hemos podido usar esa foto. Prueba con otra.',
+  demasiadasFotos: 'Has llegado al máximo de fotos. Quita alguna antes de subir otra.',
   guardarCambios: 'Guardar cambios',
   guardado: 'Cambios guardados',
   cerrarSesion: 'Cerrar sesión',

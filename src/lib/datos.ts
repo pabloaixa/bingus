@@ -219,6 +219,9 @@ export const salirDeGrupo = (grupo: string) => llamar('salir_de_grupo', { p_grup
 export const eliminarGrupo = (grupo: string) => llamar('eliminar_grupo', { p_grupo: grupo });
 export const cambiarAdministrador = (grupo: string, usuario: string, admin: boolean) =>
   llamar('cambiar_administrador', { p_grupo: grupo, p_usuario: usuario, p_admin: admin });
+export const expulsarMiembro = (grupo: string, usuario: string) =>
+  llamar('expulsar_miembro', { p_grupo: grupo, p_usuario: usuario });
+export const cambiarCodigo = (grupo: string) => llamar('cambiar_codigo', { p_grupo: grupo });
 export const cambiarNombre = (nombre: string) => llamar('cambiar_nombre', { p_nombre: nombre });
 export const cambiarFotoPerfil = (foto: string | null) => llamar('cambiar_foto_perfil', { p_foto: foto });
 export const cambiarFotoGrupo = (grupo: string, foto: string | null) =>

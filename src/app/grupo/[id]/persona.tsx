@@ -5,9 +5,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Entra, Toque } from '@/componentes/animaciones';
 import { Avatar } from '@/componentes/avatar';
 import { Boton, Hoja, Pantalla, TextoError, Titulo, useAccion } from '@/componentes/basicos';
+import { Confirmar } from '@/componentes/confirmar';
 import { Presencia } from '@/componentes/flotante';
 import { FotoGrande } from '@/componentes/foto-grande';
-import { cambiarAdministrador, leerPersona, mensajeDe, type Persona } from '@/lib/datos';
+import { cambiarAdministrador, expulsarMiembro, leerPersona, mensajeDe, type Persona } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
 import { useSesion } from '@/lib/sesion';
 import { color, COLORES, letra, SIN_JUGADOR } from '@/lib/tema';
@@ -22,6 +23,7 @@ export default function PantallaPersona() {
   const [persona, setPersona] = useState<Persona | null>();
   const [error, setError] = useState<string | null>(null);
   const [ampliada, setAmpliada] = useState(false);
+  const [expulsando, setExpulsando] = useState(false);
   const accion = useAccion();
 
   const leer = useCallback(
@@ -73,12 +75,15 @@ export default function PantallaPersona() {
         soyYo ? (
           <Boton texto={t.editarPerfil} onPress={() => router.push('/perfil')} />
         ) : persona.creador === yo ? (
-          <Boton
-            texto={persona.admin ? t.quitarAdmin : t.hacerAdmin}
-            tipo="secundario"
-            onPress={() => void cambiarPapel()}
-            desactivado={accion.ocupado}
-          />
+          <>
+            <Boton
+              texto={persona.admin ? t.quitarAdmin : t.hacerAdmin}
+              tipo="secundario"
+              onPress={() => void cambiarPapel()}
+              desactivado={accion.ocupado}
+            />
+            <Boton texto={t.expulsar} tipo="enlacePeligro" onPress={() => setExpulsando(true)} />
+          </>
         ) : null
       }
     >
@@ -133,6 +138,21 @@ export default function PantallaPersona() {
           ))}
         </Hoja>
       ) : null}
+      <Presencia>
+        {expulsando ? (
+          <Confirmar
+            titulo={t.expulsarTitulo(persona.nombre)}
+            detalle={t.expulsarDetalle}
+            boton={t.expulsar}
+            peligro
+            onConfirmar={async () => {
+              await expulsarMiembro(id, usuario);
+              router.dismissTo({ pathname: '/grupo/[id]/miembros', params: { id } });
+            }}
+            onCerrar={() => setExpulsando(false)}
+          />
+        ) : null}
+      </Presencia>
       <Presencia>
         {ampliada && persona.foto ? (
           <FotoGrande nombre={persona.nombre} foto={persona.foto} onCerrar={() => setAmpliada(false)} />

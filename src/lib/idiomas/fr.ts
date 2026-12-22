@@ -92,6 +92,14 @@ export const fr: Textos = {
   verPerfil: 'Voir le profil',
   hacerAdmin: 'Nommer administrateur',
   quitarAdmin: 'Retirer comme administrateur',
+  expulsar: 'Exclure du groupe',
+  expulsarTitulo: (nombre) => `Exclure ${nombre} ?`,
+  expulsarDetalle:
+    'Cette personne ne verra plus le groupe ni ses bingos. Le code changera, pour qu’elle ne puisse pas revenir avec le code actuel.',
+  cambiarCodigo: 'Changer le code',
+  cambiarCodigoTitulo: 'Changer le code ?',
+  cambiarCodigoDetalle:
+    'Le code actuel et les liens déjà envoyés ne fonctionneront plus. Les membres actuels restent dans le groupe.',
   cambiarColor: 'Changer ma couleur',
   codigoParaUnirse: 'Code pour rejoindre',
   copiarCodigo: 'Copier le code',
@@ -132,6 +140,7 @@ export const fr: Textos = {
   permisoCamara:
     'Bingus a besoin d’accéder à l’appareil photo. Tu peux l’autoriser dans les réglages de ton téléphone.',
   fotoFallo: 'Nous n’avons pas pu utiliser cette photo. Essaies-en une autre.',
+  demasiadasFotos: 'Tu as atteint le nombre maximum de photos. Retires-en une avant d’en ajouter une autre.',
   guardarCambios: 'Enregistrer',
   guardado: 'Modifications enregistrées',
   cerrarSesion: 'Se déconnecter',
