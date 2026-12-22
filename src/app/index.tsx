@@ -2,15 +2,14 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Boton, Campo, Dialogo, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
+import { Boton, Campo, Dialogo, Hoja, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
 import { Entrar } from '@/componentes/entrar';
 import { Numero } from '@/componentes/marcador';
 import { MiniCarton } from '@/componentes/mini-carton';
-import { Piramide } from '@/componentes/piramide';
 import { crearGrupo, mensajeDe, misGrupos, type GrupoConPartida, type PartidaConCasillas } from '@/lib/datos';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
-import { color, COLORES, letra } from '@/lib/tema';
+import { color, COLORES, fondo, letra } from '@/lib/tema';
 import { resultado } from '@/lib/textos';
 
 export default function Inicio() {
@@ -61,7 +60,8 @@ function Cuenta({ nombre, correo }: { nombre: string; correo?: string }) {
 }
 
 const abrir = (id: string) => router.push({ pathname: '/grupo/[id]', params: { id } });
-const hechas = (p: PartidaConCasillas) => p.casillas.filter((c) => (p.estado === 'borrador' ? c.texto : c.marcada_en)).length;
+const hechas = (p: PartidaConCasillas) =>
+  p.casillas.filter((c) => (p.estado === 'borrador' ? c.texto : c.marcada_en)).length;
 
 function MisGrupos({ codigo }: { codigo?: string }) {
   const [grupos, setGrupos] = useState<GrupoConPartida[]>();
@@ -96,11 +96,13 @@ function MisGrupos({ codigo }: { codigo?: string }) {
       abrir(id);
     });
 
+  const vacio = grupos?.length === 0;
   const jugando = grupos?.filter((g) => g.ultima?.estado === 'activa') ?? [];
   const otros = grupos?.filter((g) => g.ultima?.estado !== 'activa') ?? [];
 
   return (
     <Pantalla
+      fondo={vacio ? fondo.porEmpezar : fondo.jugando}
       pie={
         <>
           <Boton texto="Crear un grupo" onPress={() => setCreando(true)} />
@@ -108,22 +110,19 @@ function MisGrupos({ codigo }: { codigo?: string }) {
         </>
       }
     >
-      <Portada>Tus grupos</Portada>
+      <Portada>{vacio ? 'Aún no\ntienes grupos' : 'Tus grupos'}</Portada>
       <TextoError>{errorLista}</TextoError>
-      {grupos?.length === 0 ? (
-        <Parrafo>Todavía no estás en ningún grupo. Crea uno para tus amigos o entra en el suyo con un código.</Parrafo>
-      ) : null}
+      {vacio ? <Parrafo>Crea uno para tus amigos o entra en el suyo con un código.</Parrafo> : null}
       {jugando.map((g) => (
         <EnJuego key={g.id} grupo={g} partida={g.ultima!} />
       ))}
       {otros.length > 0 ? (
-        <View style={e.lista}>
+        <Hoja estilo={e.lista}>
           {otros.map((g, i) => (
-            <Fila key={g.id} grupo={g} fondo={COLORES[(i + 1) % COLORES.length]!} ultima={i === otros.length - 1} />
+            <Fila key={g.id} grupo={g} tono={COLORES[(i + 1) % COLORES.length]!} ultima={i === otros.length - 1} />
           ))}
-        </View>
+        </Hoja>
       ) : null}
-      {grupos ? <Piramide fondo={grupos.length > 0 ? COLORES[3] : undefined} desde={200} /> : null}
 
       {creando ? (
         <Dialogo titulo="Crear un grupo" onCerrar={() => setCreando(false)}>
@@ -151,7 +150,7 @@ function EnJuego({ grupo, partida }: { grupo: GrupoConPartida; partida: PartidaC
         <Text style={e.nombreEnJuego}>{grupo.nombre}</Text>
         <Text style={e.titulo}>{partida.titulo}</Text>
         <View style={e.numero}>
-          <Numero hechas={hechas(partida)} total={partida.casillas.length} sobreColor />
+          <Numero hechas={hechas(partida)} total={partida.casillas.length} />
         </View>
       </View>
       <MiniCarton casillas={partida.casillas} />
@@ -159,7 +158,7 @@ function EnJuego({ grupo, partida }: { grupo: GrupoConPartida; partida: PartidaC
   );
 }
 
-function Fila({ grupo, fondo, ultima }: { grupo: GrupoConPartida; fondo: string; ultima: boolean }) {
+function Fila({ grupo, tono, ultima }: { grupo: GrupoConPartida; tono: string; ultima: boolean }) {
   const p = grupo.ultima;
   return (
     <Pressable
@@ -167,7 +166,7 @@ function Fila({ grupo, fondo, ultima }: { grupo: GrupoConPartida; fondo: string;
       style={({ pressed }) => [e.fila, !ultima && e.conRaya, pressed && e.pulsado]}
       onPress={() => abrir(grupo.id)}
     >
-      <View style={[e.inicial, { backgroundColor: fondo }]}>
+      <View style={[e.inicial, { backgroundColor: tono }]}>
         <Text style={e.letraInicial}>{[...grupo.nombre][0]?.toUpperCase()}</Text>
       </View>
       <View style={e.textos}>
@@ -191,7 +190,7 @@ const e = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: color.gris,
+    backgroundColor: color.papel,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -202,15 +201,14 @@ const e = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 16,
-    paddingLeft: 20,
+    padding: 18,
     borderRadius: 26,
-    backgroundColor: color.amarillo,
+    backgroundColor: color.papel,
   },
   nombreEnJuego: { color: color.tinta, fontSize: 19, lineHeight: 24, fontFamily: letra.negrita },
   titulo: { color: color.tinta, fontSize: 16, lineHeight: 21, fontFamily: letra.media },
   numero: { marginTop: 18 },
-  lista: { paddingHorizontal: 4 },
+  lista: { paddingVertical: 4, gap: 0 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76 },
   conRaya: { borderBottomWidth: 1, borderBottomColor: color.raya },
   inicial: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },

@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Cargando, Pantalla, TextoError } from '@/componentes/basicos';
-import { Carton } from '@/componentes/carton';
+import { Cargando, Hoja, Pantalla, TextoError } from '@/componentes/basicos';
+import { Carton, HOJA_CARTON } from '@/componentes/carton';
 import { Leyenda, Marcador } from '@/componentes/marcador';
 import { leerMiembros, leerPartida, mensajeDe, type Miembro, type PartidaConCasillas } from '@/lib/datos';
 import { useSesion } from '@/lib/sesion';
+import { fondo } from '@/lib/tema';
 import { fechaCorta, resultado } from '@/lib/textos';
 
 export default function PartidaTerminada() {
@@ -30,7 +31,7 @@ export default function PartidaTerminada() {
 
   if (!datos && !error) return <Cargando />;
   return (
-    <Pantalla>
+    <Pantalla fondo={fondo.terminado}>
       <TextoError>{error}</TextoError>
       {datos ? (
         <>
@@ -39,10 +40,12 @@ export default function PartidaTerminada() {
             hechas={datos.partida.casillas.filter((c) => c.marcada_en).length}
             total={datos.partida.casillas.length}
             detalle={`${resultado(datos.partida)} · ${fechaCorta(datos.partida.terminada_en)}`}
-            fiesta={datos.partida.final === 'bingo'}
+            fiesta={datos.partida.final === 'bingo' ? fondo.terminado : undefined}
           />
-          <Leyenda miembros={datos.miembros} casillas={datos.partida.casillas} yo={yo} />
-          <Carton casillas={datos.partida.casillas} miembros={datos.miembros} />
+          <Hoja estilo={HOJA_CARTON}>
+            <Leyenda miembros={datos.miembros} casillas={datos.partida.casillas} yo={yo} />
+            <Carton casillas={datos.partida.casillas} miembros={datos.miembros} />
+          </Hoja>
         </>
       ) : null}
     </Pantalla>

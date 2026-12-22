@@ -1,10 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Boton, Campo, Pantalla, Parrafo, TextoError, useAccion } from '@/componentes/basicos';
-import { Piramide } from '@/componentes/piramide';
+import { Boton, Campo, Formulario, Pantalla, Portada, TextoError, useAccion } from '@/componentes/basicos';
 import { unirseAGrupo } from '@/lib/datos';
-import { COLORES } from '@/lib/tema';
+import { fondo } from '@/lib/tema';
 
 export default function Unirse() {
   const { codigo: inicial } = useLocalSearchParams<{ codigo?: string }>();
@@ -18,18 +17,23 @@ export default function Unirse() {
     });
 
   return (
-    <Pantalla pie={<Boton texto="Unirme al grupo" onPress={unirse} desactivado={ocupado || !codigo.trim()} />}>
-      <Piramide fondo={COLORES[1]} />
-      <Parrafo>Pide el código a alguien del grupo: tiene 8 letras y números.</Parrafo>
-      <Campo
-        etiqueta="Código del grupo"
-        value={codigo}
-        onChangeText={setCodigo}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={12}
-        onSubmitEditing={unirse}
-      />
+    <Pantalla
+      fondo={fondo.porEmpezar}
+      pie={<Boton texto="Unirme al grupo" onPress={unirse} desactivado={ocupado || !codigo.trim()} />}
+    >
+      <Portada>{'Únete a\nun grupo'}</Portada>
+      <Formulario>
+        <Campo
+          etiqueta="Código del grupo"
+          nota="Pídeselo a alguien del grupo: son 8 letras y números"
+          value={codigo}
+          onChangeText={setCodigo}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={12}
+          onSubmitEditing={unirse}
+        />
+      </Formulario>
       <TextoError>{error}</TextoError>
     </Pantalla>
   );

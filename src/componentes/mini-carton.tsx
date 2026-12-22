@@ -28,13 +28,5 @@ export function MiniCarton({ casillas }: { casillas: Casilla[] }) {
 }
 
 const e = StyleSheet.create({
-  carton: {
-    boxSizing: 'content-box',
-    width: LADO,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    padding: 11,
-    borderRadius: 20,
-    backgroundColor: color.papel,
-  },
+  carton: { width: LADO, flexDirection: 'row', flexWrap: 'wrap' },
 });

@@ -2,12 +2,23 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Boton, Campo, Cargando, Dialogo, Pantalla, Parrafo, TextoError, Titulo, useAccion } from '@/componentes/basicos';
+import {
+  Boton,
+  Campo,
+  Cargando,
+  Dialogo,
+  Hoja,
+  Pantalla,
+  Parrafo,
+  Portada,
+  TextoError,
+  Titulo,
+  useAccion,
+} from '@/componentes/basicos';
 import { Bolas } from '@/componentes/bolas';
-import { Carton, CartonPreparar } from '@/componentes/carton';
+import { Carton, CartonPreparar, HOJA_CARTON } from '@/componentes/carton';
 import { Confeti } from '@/componentes/confeti';
 import { Leyenda, Marcador } from '@/componentes/marcador';
-import { Piramide } from '@/componentes/piramide';
 import {
   cerrarPartida,
   corregirFrase,
@@ -22,7 +33,7 @@ import { invitar } from '@/lib/invitacion';
 import { faltanParaLinea, MINIMO } from '@/lib/lineas';
 import { animo, fechaCorta, resultado } from '@/lib/textos';
 import { useSesion } from '@/lib/sesion';
-import { color, COLORES, letra } from '@/lib/tema';
+import { color, fondo, letra } from '@/lib/tema';
 import { useGrupo } from '@/lib/usar-grupo';
 
 export default function PantallaGrupo() {
@@ -65,8 +76,31 @@ function Contenido({ grupo, error, recargar }: Props) {
     });
   const vacias = Array.from({ length: MINIMO }, () => '');
 
+  const invitarBoton = (
+    <Boton
+      texto={copiado ? 'Invitación copiada' : 'Invitar a alguien'}
+      tipo="secundario"
+      onPress={() => accion.ejecutar(async () => setCopiado((await invitar(grupo.nombre, grupo.codigo)) === 'copiado'))}
+    />
+  );
+  const tono =
+    ultima?.estado === 'activa' ? fondo.jugando : ultima?.estado === 'terminada' ? fondo.terminado : fondo.porEmpezar;
+
   return (
-    <Pantalla>
+    <Pantalla
+      fondo={tono}
+      pie={
+        // Sin ninguna partida cabe todo, y los botones van juntos abajo.
+        ultima ? undefined : (
+          <>
+            {soyAdmin ? (
+              <Boton texto="Preparar un bingo" onPress={() => nueva(vacias)} desactivado={accion.ocupado} />
+            ) : null}
+            {invitarBoton}
+          </>
+        )
+      }
+    >
       <TextoError>{error}</TextoError>
       {ultima && ultima.estado !== 'borrador' ? (
         <Partida
@@ -80,7 +114,7 @@ function Contenido({ grupo, error, recargar }: Props) {
         />
       ) : null}
 
-      {!ultima ? <Piramide fondo={COLORES[3]} /> : null}
+      {!ultima ? <Portada>{soyAdmin ? 'Prepara el\nprimer bingo' : 'Esperando\nel bingo'}</Portada> : null}
       {!soyAdmin && ultima?.estado !== 'activa' ? (
         <Parrafo>{nombreDe(grupo.administrador)} todavía no ha empezado un bingo nuevo. Aparecerá aquí solo.</Parrafo>
       ) : null}
@@ -92,10 +126,12 @@ function Contenido({ grupo, error, recargar }: Props) {
             total={ultima.casillas.length}
             detalle="Frases escritas"
           />
-          <CartonPreparar
-            frases={ultima.casillas.map((c) => c.texto)}
-            onElegir={() => router.push({ pathname: '/grupo/[id]/editar', params: { id: grupo.id } })}
-          />
+          <Hoja estilo={HOJA_CARTON}>
+            <CartonPreparar
+              frases={ultima.casillas.map((c) => c.texto)}
+              onElegir={() => router.push({ pathname: '/grupo/[id]/editar', params: { id: grupo.id } })}
+            />
+          </Hoja>
           <Parrafo>Los demás no verán el cartón hasta que empieces el bingo.</Parrafo>
           <Boton
             texto="Seguir preparando el bingo"
@@ -103,27 +139,23 @@ function Contenido({ grupo, error, recargar }: Props) {
           />
         </>
       ) : null}
-      {soyAdmin && (!ultima || ultima.estado === 'terminada') ? (
+      {soyAdmin && ultima?.estado === 'terminada' ? (
         <>
           <Boton texto="Preparar un bingo nuevo" onPress={() => nueva(vacias)} desactivado={accion.ocupado} />
-          {ultima ? (
-            <Boton
-              texto="Partir de las frases anteriores"
-              tipo="secundario"
-              onPress={() => nueva(ultima.casillas.map((c) => c.texto))}
-              desactivado={accion.ocupado}
-            />
-          ) : null}
+          <Boton
+            texto="Partir de las frases anteriores"
+            tipo="secundario"
+            onPress={() => nueva(ultima.casillas.map((c) => c.texto))}
+            desactivado={accion.ocupado}
+          />
         </>
       ) : null}
       <TextoError>{accion.error}</TextoError>
 
-      <View style={e.seccion}>
+      <Hoja>
         <Titulo>Jugadores</Titulo>
         <Parrafo>
-          {grupo.miembros
-            .map((m) => m.nombre + (m.id === grupo.administrador ? ' (administrador)' : ''))
-            .join(', ')}
+          {grupo.miembros.map((m) => m.nombre + (m.id === grupo.administrador ? ' (administrador)' : '')).join(', ')}
         </Parrafo>
         <View style={e.codigo}>
           <Text style={e.etiquetaCodigo}>Código para unirse</Text>
@@ -131,17 +163,11 @@ function Contenido({ grupo, error, recargar }: Props) {
             {grupo.codigo}
           </Text>
         </View>
-        <Boton
-          texto={copiado ? 'Invitación copiada' : 'Invitar a alguien'}
-          tipo="secundario"
-          onPress={() =>
-            accion.ejecutar(async () => setCopiado((await invitar(grupo.nombre, grupo.codigo)) === 'copiado'))
-          }
-        />
-      </View>
+        {ultima ? invitarBoton : null}
+      </Hoja>
 
       {grupo.terminadas.length > 0 ? (
-        <View style={e.seccion}>
+        <Hoja>
           <Titulo>Partidas terminadas</Titulo>
           {grupo.terminadas.map((p) => (
             <Pressable
@@ -156,7 +182,7 @@ function Contenido({ grupo, error, recargar }: Props) {
               </Text>
             </Pressable>
           ))}
-        </View>
+        </Hoja>
       ) : null}
     </Pantalla>
   );
@@ -253,10 +279,12 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
         hechas={marcadas.size}
         total={casillas.length}
         detalle={corrigiendo ? 'Toca la frase que quieras corregir' : activa ? animo(faltan) : resultado(partida)}
-        fiesta={faltan === 0}
+        fiesta={faltan === 0 ? (activa ? fondo.jugando : fondo.terminado) : undefined}
       />
-      <Leyenda miembros={miembros} casillas={casillas} yo={yo} />
-      <Carton casillas={casillas} miembros={miembros} onPulsar={activa ? pulsar : undefined} />
+      <Hoja estilo={HOJA_CARTON}>
+        <Leyenda miembros={miembros} casillas={casillas} yo={yo} />
+        <Carton casillas={casillas} miembros={miembros} onPulsar={activa ? pulsar : undefined} />
+      </Hoja>
       <TextoError>{fallo}</TextoError>
       {activa && reciente ? (
         <View style={e.aviso}>
@@ -278,9 +306,15 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
 
       {activa && abierta?.tipo === 'marcada' ? (
         <Dialogo titulo={abierta.casilla.texto} onCerrar={cerrarDialogo}>
-          <Parrafo>La {quien(abierta.casilla.marcada_por, 'marcó', 'marcaste')}. Si fue un error, puedes quitar la marca.</Parrafo>
+          <Parrafo>
+            La {quien(abierta.casilla.marcada_por, 'marcó', 'marcaste')}. Si fue un error, puedes quitar la marca.
+          </Parrafo>
           <Boton texto="Dejarla marcada" onPress={cerrarDialogo} />
-          <Boton texto="Quitar la marca" tipo="secundario" onPress={() => void marcar(abierta.casilla.posicion, false)} />
+          <Boton
+            texto="Quitar la marca"
+            tipo="secundario"
+            onPress={() => void marcar(abierta.casilla.posicion, false)}
+          />
         </Dialogo>
       ) : null}
       {activa && abierta?.tipo === 'ultima' ? (
@@ -311,7 +345,10 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
         </Dialogo>
       ) : null}
       {celebracion.tipo ? (
-        <Dialogo titulo={celebracion.tipo === 'bingo' ? '¡Cartón completo!' : '¡Primera línea!'} onCerrar={celebracion.cerrar}>
+        <Dialogo
+          titulo={celebracion.tipo === 'bingo' ? '¡Cartón completo!' : '¡Primera línea!'}
+          onCerrar={celebracion.cerrar}
+        >
           <Confeti />
           <Bolas texto={celebracion.tipo === 'bingo' ? 'BINGO' : 'LÍNEA'} />
           <Parrafo>
@@ -319,7 +356,10 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
               ? `Lo habéis conseguido entre todos. La última casilla la ${quien(partida.bingo_por, 'marcó', 'marcaste')}.`
               : `La ${quien(partida.linea_por, 'completó', 'completaste')}. Ahora, a por el cartón entero.`}
           </Parrafo>
-          <Boton texto={celebracion.tipo === 'bingo' ? 'Ver el cartón' : 'Seguir jugando'} onPress={celebracion.cerrar} />
+          <Boton
+            texto={celebracion.tipo === 'bingo' ? 'Ver el cartón' : 'Seguir jugando'}
+            onPress={celebracion.cerrar}
+          />
         </Dialogo>
       ) : null}
     </View>
@@ -341,14 +381,14 @@ function useCelebracion({ linea_en, final }: PartidaConCasillas) {
 }
 
 const e = StyleSheet.create({
-  seccion: { gap: 12, marginBottom: 8 },
+  seccion: { gap: 14 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  aviso: { backgroundColor: color.gris, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 14 },
+  aviso: { backgroundColor: color.papel, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 14 },
   textoAviso: { color: color.tinta, fontSize: 15, lineHeight: 20, fontFamily: letra.semi },
   codigo: { backgroundColor: color.gris, borderRadius: 22, padding: 16, alignItems: 'center', gap: 2 },
   etiquetaCodigo: { color: color.suave, fontSize: 15, fontFamily: letra.media },
   letrasCodigo: { color: color.tinta, fontSize: 30, lineHeight: 38, fontFamily: letra.negrita, letterSpacing: 4 },
-  terminada: { minHeight: 64, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: color.raya },
+  terminada: { minHeight: 64, justifyContent: 'center', borderTopWidth: 1, borderTopColor: color.raya },
   pulsada: { opacity: 0.7 },
   nombrePartida: { color: color.tinta, fontSize: 17, lineHeight: 22, fontFamily: letra.semi },
   nota: { color: color.suave, fontSize: 15, lineHeight: 20, fontFamily: letra.media },

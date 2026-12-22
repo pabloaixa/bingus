@@ -3,9 +3,12 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import type { Casilla, Miembro } from '@/lib/datos';
 import { casillasEnLinea, COLUMNAS } from '@/lib/lineas';
-import { ANCHO_MAXIMO, color, letra } from '@/lib/tema';
+import { ANCHO_MAXIMO, color, fondo, letra } from '@/lib/tema';
 
 import { colorDe } from './marcador';
+
+/** La hoja del cartón tiene menos margen, para que las casillas sean lo más grandes posible. */
+export const HOJA_CARTON = { marginHorizontal: -6, padding: 8 };
 
 /** Lo que ocupa una palabra, más o menos, en proporción al tamaño de la letra. */
 const ancho = (palabra: string) =>
@@ -36,7 +39,10 @@ type Props = { casillas: Casilla[]; miembros: Miembro[]; onPulsar?: (casilla: Ca
 
 export function Carton({ casillas, miembros, onPulsar }: Props) {
   const tamano = useTamanoLetra();
-  const enLinea = casillasEnLinea(new Set(casillas.filter((c) => c.marcada_en).map((c) => c.posicion)), casillas.length);
+  const enLinea = casillasEnLinea(
+    new Set(casillas.filter((c) => c.marcada_en).map((c) => c.posicion)),
+    casillas.length,
+  );
   return (
     <Rejilla
       total={casillas.length}
@@ -90,7 +96,9 @@ export function CartonPreparar({ frases, elegida, onElegir }: PropsPreparar) {
             onPress={() => onElegir(posicion)}
             style={[e.casilla, !frase && e.vacia, posicion === elegida && e.elegida]}
           >
-            <Text style={[e.texto, !frase && posicion !== elegida && e.numero, { fontSize, lineHeight: fontSize * 1.14 }]}>
+            <Text
+              style={[e.texto, !frase && posicion !== elegida && e.numero, { fontSize, lineHeight: fontSize * 1.14 }]}
+            >
               {frase || posicion + 1}
             </Text>
           </Pressable>
@@ -117,7 +125,7 @@ const e = StyleSheet.create({
   pulsada: { opacity: 0.7 },
   bola: { position: 'absolute', width: '96%', aspectRatio: 1, borderRadius: 999 },
   vacia: { backgroundColor: color.papel, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.borde },
-  elegida: { backgroundColor: color.amarillo, borderWidth: 0 },
+  elegida: { backgroundColor: fondo.jugando, borderWidth: 0 },
   texto: { color: color.tinta, fontFamily: letra.semi, textAlign: 'center' },
   numero: { color: color.suave },
 });

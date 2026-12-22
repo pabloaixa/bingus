@@ -12,12 +12,18 @@ export function colorDe(miembros: Miembro[], id: string | null): string {
   return i < 0 ? SIN_JUGADOR : COLORES[i % COLORES.length]!;
 }
 
-type PropsMarcador = { titulo: string; hechas: number; total: number; detalle?: ReactNode; fiesta?: boolean };
+type PropsMarcador = {
+  titulo: string;
+  hechas: number;
+  total: number;
+  detalle?: ReactNode;
+  /** Color de la pantalla, solo si hay algo que celebrar. */ fiesta?: string;
+};
 
 /** El número grande que encabeza una partida. */
-export const Marcador = ({ titulo, hechas, total, detalle, fiesta = false }: PropsMarcador) => (
+export const Marcador = ({ titulo, hechas, total, detalle, fiesta }: PropsMarcador) => (
   <View style={e.marcador}>
-    {fiesta ? <Confeti /> : null}
+    {fiesta ? <Confeti fondo={fiesta} /> : null}
     <Text style={e.titulo} role="heading">
       {titulo}
     </Text>
@@ -26,12 +32,12 @@ export const Marcador = ({ titulo, hechas, total, detalle, fiesta = false }: Pro
   </View>
 );
 
-type PropsNumero = { hechas: number; total: number; sobreColor?: boolean };
+type PropsNumero = { hechas: number; total: number };
 
-export const Numero = ({ hechas, total, sobreColor = false }: PropsNumero) => (
+export const Numero = ({ hechas, total }: PropsNumero) => (
   <Text style={e.numero}>
     {hechas}
-    <Text style={[e.total, sobreColor && e.totalSobreColor]}> de {total}</Text>
+    <Text style={e.total}> de {total}</Text>
   </Text>
 );
 
@@ -58,13 +64,12 @@ export function Leyenda({ miembros, casillas, yo }: { miembros: Miembro[]; casil
 }
 
 const e = StyleSheet.create({
-  marcador: { paddingHorizontal: 4, gap: 2 },
-  titulo: { color: color.suave, fontSize: 17, lineHeight: 22, fontFamily: letra.semi },
-  numero: { color: color.tinta, fontSize: 54, lineHeight: 58, letterSpacing: -2, fontFamily: letra.negrita },
-  total: { color: color.suave, fontSize: 25, letterSpacing: -0.5 },
-  totalSobreColor: { color: color.tinta },
+  marcador: { gap: 2 },
+  titulo: { color: color.tinta, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, fontFamily: letra.negrita },
+  numero: { color: color.tinta, fontSize: 60, lineHeight: 64, letterSpacing: -2, fontFamily: letra.negrita },
+  total: { fontSize: 25, letterSpacing: -0.5 },
   detalle: { color: color.tinta, fontSize: 17, lineHeight: 23, fontFamily: letra.semi },
-  leyenda: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, paddingHorizontal: 4 },
+  leyenda: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, paddingHorizontal: 6, paddingTop: 6 },
   jugador: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   punto: { width: 15, height: 15, borderRadius: 8 },
   nombre: { color: color.tinta, fontSize: 15, fontFamily: letra.semi },

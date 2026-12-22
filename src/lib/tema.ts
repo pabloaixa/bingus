@@ -5,8 +5,14 @@ export const color = {
   raya: '#E4E4E2',
   borde: '#8A8A88',
   gris: '#F2F2F0',
-  amarillo: '#FFCB3D',
   error: '#B3261E',
+};
+
+/** El fondo dice en qué momento está el bingo: por empezar, en juego o terminado. */
+export const fondo = {
+  jugando: '#FFCB3D',
+  porEmpezar: '#86A8FF',
+  terminado: '#5FD0A5',
 };
 
 /** En Android cada grosor es una letra distinta, así que se usa esto en lugar de fontWeight. */

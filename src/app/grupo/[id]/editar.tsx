@@ -2,11 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View, type ScrollView, type TextInput } from 'react-native';
 
-import { Boton, Campo, Cargando, Dialogo, Pantalla, Parrafo, TextoError, useAccion } from '@/componentes/basicos';
-import { CartonPreparar } from '@/componentes/carton';
+import { Boton, Campo, Cargando, Dialogo, Hoja, Pantalla, Parrafo, TextoError, useAccion } from '@/componentes/basicos';
+import { CartonPreparar, HOJA_CARTON } from '@/componentes/carton';
 import { Marcador } from '@/componentes/marcador';
 import { empezarPartida, guardarBorrador, leerGrupo, mensajeDe, type PartidaConCasillas } from '@/lib/datos';
 import { COLUMNAS, MAXIMO, MINIMO, mezclar } from '@/lib/lineas';
+import { fondo } from '@/lib/tema';
 
 export default function Editar() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,7 +47,12 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
     for (let i = 1; i <= total; i++) if (!frases[(desde + i) % total]!.trim()) return (desde + i) % total;
     return (desde + 1) % total;
   };
-  const [elegida, setElegida] = useState(() => Math.max(0, frases.findIndex((f) => !f.trim())));
+  const [elegida, setElegida] = useState(() =>
+    Math.max(
+      0,
+      frases.findIndex((f) => !f.trim()),
+    ),
+  );
   const [confirmando, setConfirmando] = useState<'empezar' | 'quitar' | null>(null);
   const { ocupado, error, ejecutar } = useAccion();
   const { estado, guardarYa } = useGuardadoSolo(partida.id, borrador);
@@ -57,7 +63,8 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
   const faltan = frases.filter((f) => !f.trim()).length;
   const listo = faltan === 0 && Boolean(borrador.titulo.trim());
 
-  const cambiarFrases = (cambio: (frases: string[]) => string[]) => setBorrador((b) => ({ ...b, frases: cambio(b.frases) }));
+  const cambiarFrases = (cambio: (frases: string[]) => string[]) =>
+    setBorrador((b) => ({ ...b, frases: cambio(b.frases) }));
 
   /** Elige la casilla y desliza el cartón hasta su fila si hace falta escribir en ella. */
   const elegir = (posicion: number, deslizar = false) => {
@@ -92,6 +99,7 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
 
   return (
     <Pantalla
+      fondo={fondo.porEmpezar}
       ref={lista}
       fijo={
         <View style={e.escribir}>
@@ -125,7 +133,9 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
           carton.current = { y: layout.y, alto: layout.height };
         }}
       >
-        <CartonPreparar frases={frases} elegida={elegida} onElegir={(p) => elegir(p)} />
+        <Hoja estilo={HOJA_CARTON}>
+          <CartonPreparar frases={frases} elegida={elegida} onElegir={(p) => elegir(p)} />
+        </Hoja>
       </View>
       {total < MAXIMO ? <Boton texto="Añadir 4 frases más" tipo="secundario" onPress={anadirFila} /> : null}
       <View style={e.acciones}>
@@ -146,7 +156,13 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
       />
       <Parrafo>{estado}</Parrafo>
       <Boton
-        texto={faltan === 0 ? 'Empezar el bingo' : faltan === 1 ? 'Falta 1 frase para empezar' : `Faltan ${faltan} frases para empezar`}
+        texto={
+          faltan === 0
+            ? 'Empezar el bingo'
+            : faltan === 1
+              ? 'Falta 1 frase para empezar'
+              : `Faltan ${faltan} frases para empezar`
+        }
         onPress={() => setConfirmando('empezar')}
         desactivado={!listo}
       />
