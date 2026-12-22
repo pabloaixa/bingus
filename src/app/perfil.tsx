@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 
 import { Toque } from '@/componentes/animaciones';
 import { Presencia } from '@/componentes/flotante';
@@ -16,11 +16,13 @@ import {
   TextoError,
   useAccion,
 } from '@/componentes/basicos';
+import { BorrarCuenta } from '@/componentes/borrar-cuenta';
 import { Icono } from '@/componentes/iconos';
 import { cambiarContrasena } from '@/lib/cuenta';
 import { cambiarFotoPerfil, cambiarNombre } from '@/lib/datos';
 import { borrarFoto, subirFoto, type FotoLista } from '@/lib/fotos';
 import { nombreDeIdioma, useIdioma } from '@/lib/idioma';
+import { RESPONSABLE } from '@/lib/legal/responsable';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { color, letra } from '@/lib/tema';
@@ -33,6 +35,7 @@ export default function PantallaPerfil() {
   const [escrito, setEscrito] = useState<string>();
   const [aviso, setAviso] = useState<string | null>(null);
   const [cambiandoClave, setCambiandoClave] = useState(false);
+  const [borrando, setBorrando] = useState(false);
   const { ocupado, error, ejecutar } = useAccion();
   const nombre = escrito ?? guardado;
   const correo = sesion?.user.email ?? '';
@@ -70,6 +73,7 @@ export default function PantallaPerfil() {
               void supabase.auth.signOut({ scope: 'local' });
             }}
           />
+          <Boton texto={t.borrarCuenta} tipo="enlacePeligro" onPress={() => setBorrando(true)} />
         </>
       }
     >
@@ -106,6 +110,13 @@ export default function PantallaPerfil() {
         />
         <Fila texto={t.idioma} valor={nombreDeIdioma(idioma)} onPress={() => router.push('/idioma')} ultima />
       </Hoja>
+      <Hoja estilo={e.lista} orden={3}>
+        <Fila texto={t.normas} onPress={() => router.push('/normas')} />
+        <Fila texto={t.privacidad} onPress={() => router.push('/privacidad')} />
+        <Fila texto={t.licencias} onPress={() => router.push('/licencias')} />
+        <Fila texto={t.avisarContenido} onPress={() => void Linking.openURL(`mailto:${RESPONSABLE.correo}`)} ultima />
+      </Hoja>
+      <Presencia>{borrando ? <BorrarCuenta onCerrar={() => setBorrando(false)} /> : null}</Presencia>
       <Presencia>
         {cambiandoClave ? (
           <Contrasena

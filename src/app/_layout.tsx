@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { AvisoVersion } from '@/componentes/aviso-version';
 import { Cargando, Parrafo, Titulo } from '@/componentes/basicos';
+import { haAceptado } from '@/lib/cuenta';
 import { ProveedorIdioma, useTextos } from '@/lib/idioma';
 import { ProveedorSesion, useSesion } from '@/lib/sesion';
 import { configurado } from '@/lib/supabase';
@@ -66,7 +67,10 @@ function Pantallas() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="actualizar" options={{ title: t.version, headerTitle: '' }} />
-        <Stack.Protected guard={Boolean(sesion)}>
+        <Stack.Screen name="privacidad" options={{ title: t.privacidad }} />
+        <Stack.Screen name="normas" options={{ title: t.normas }} />
+        <Stack.Screen name="licencias" options={{ title: t.licencias }} />
+        <Stack.Protected guard={sesion !== null && haAceptado(sesion.user)}>
           <Stack.Screen name="unirse" options={{ title: t.unirmeConCodigo, headerTitle: '' }} />
           <Stack.Screen name="crear" options={{ title: t.crearUnGrupo, headerTitle: '' }} />
           <Stack.Screen name="perfil" options={{ title: t.tuPerfil }} />

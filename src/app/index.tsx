@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Entra, Sale, Toque } from '@/componentes/animaciones';
 import { Presencia } from '@/componentes/flotante';
 import { Avatar } from '@/componentes/avatar';
+import { Aceptar } from '@/componentes/aceptar';
 import { Boton, Hoja, Opcion, Pantalla, Parrafo, Portada, RADIO_HOJA, TextoError } from '@/componentes/basicos';
 import { DejarGrupo } from '@/componentes/dejar-grupo';
 import { ElegirIdioma } from '@/componentes/elegir-idioma';
@@ -13,6 +14,7 @@ import { Numero } from '@/componentes/marcador';
 import { MenuGrupo, Pulsable, type Sitio } from '@/componentes/menu-grupo';
 import { MiniCarton } from '@/componentes/mini-carton';
 import { Paso } from '@/componentes/paso';
+import { haAceptado } from '@/lib/cuenta';
 import { mensajeDe, misGrupos, type GrupoConPartida, type PartidaConCasillas } from '@/lib/datos';
 import { nombreDeIdioma, useIdioma, useTextos } from '@/lib/idioma';
 import { useSesion } from '@/lib/sesion';
@@ -28,15 +30,17 @@ export default function Inicio() {
   const [correo, setCorreo] = useState('');
   if (sesion && creando) setCreando(false);
   // Sin sesión se sigue en esta dirección, para no perder el código de una invitación.
-  const paso = sesion ? 3 : !elegido ? 0 : creando ? 2 : 1;
+  const dentro = sesion !== null && haAceptado(sesion.user);
+  const paso = dentro ? 4 : sesion ? 3 : !elegido ? 0 : creando ? 2 : 1;
   return (
     <>
-      {sesion ? <Cuenta /> : <BotonIdioma visible={elegido} />}
+      {dentro ? <Cuenta /> : <BotonIdioma visible={elegido && !sesion} />}
       <Paso paso={paso}>
         {paso === 0 ? <ElegirIdioma boton={t.continuar} onListo={confirmar} /> : null}
         {paso === 1 ? <Entrar correo={correo} setCorreo={setCorreo} onCrear={() => setCreando(true)} /> : null}
         {paso === 2 ? <CrearCuenta correo={correo} setCorreo={setCorreo} onVolver={() => setCreando(false)} /> : null}
-        {paso === 3 ? <MisGrupos codigo={codigo} /> : null}
+        {paso === 3 ? <Aceptar /> : null}
+        {paso === 4 ? <MisGrupos codigo={codigo} /> : null}
       </Paso>
     </>
   );

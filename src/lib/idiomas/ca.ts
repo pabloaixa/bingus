@@ -147,6 +147,23 @@ export const ca: Textos = {
   contrasenaActual: 'Contrasenya actual',
   contrasenaNueva: 'Contrasenya nova',
   contrasenaCambiada: 'Contrasenya canviada',
+  borrarCuenta: 'Esborrar el meu compte',
+  borrarCuentaTitulo: 'Vols esborrar el teu compte?',
+  borrarCuentaDetalle:
+    'S’esborraran el teu correu, el teu nom i la teva foto. Els grups que vas crear passaran a una altra persona i, si no hi ha ningú més, s’esborraran. Les caselles que vas marcar continuaran marcades, sense el teu nom. No es pot desfer.',
+
+  // Datos y normas
+  privacidad: 'Política de privacitat',
+  normas: 'Normes d’ús',
+  licencias: 'Llicències',
+  licenciasDetalle:
+    'Bingus fa servir programes i una lletra d’altres persones. Aquestes són les seves llicències, en l’idioma original.',
+  avisarContenido: 'Avisar d’un problema',
+  actualizadoEl: 'Última actualització:',
+  antesDeSeguir: 'Abans de\ncontinuar',
+  antesDeSeguirDetalle:
+    'Hem escrit les normes de Bingus i què fem amb les teves dades. Fes-hi una ullada per continuar fent servir l’app.',
+  tengo14: 'Tinc 14 anys o més i accepto les normes d’ús.',
 
   grupoPerdido: 'No trobem aquest grup, o no en formes part.',
   primerBingo: 'Prepara el\nprimer bingo',
@@ -164,6 +181,9 @@ export const ca: Textos = {
 
   partidaTerminada: 'Partida acabada',
   partidaPerdida: 'No trobem aquesta partida.',
+  borrarBingo: 'Esborrar aquest bingo',
+  borrarBingoTitulo: 'Vols esborrar aquest bingo?',
+  borrarBingoDetalle: 'Desapareixerà per a tot el grup, amb les seves frases. No es pot desfer.',
   resultadoBingo: 'Bingo!',
   cerradaConLinea: 'Tancada amb línia',
   cerradaSinLinea: 'Tancada sense línia',

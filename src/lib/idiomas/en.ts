@@ -148,6 +148,23 @@ export const en: Textos = {
   contrasenaActual: 'Current password',
   contrasenaNueva: 'New password',
   contrasenaCambiada: 'Password changed',
+  borrarCuenta: 'Delete my account',
+  borrarCuentaTitulo: 'Delete your account?',
+  borrarCuentaDetalle:
+    'Your email, name and photo will be deleted. Groups you created will pass to someone else or, if you’re the only member, be deleted. The squares you marked will stay marked, without your name. This can’t be undone.',
+
+  // Datos y normas
+  privacidad: 'Privacy policy',
+  normas: 'Terms of use',
+  licencias: 'Licences',
+  licenciasDetalle:
+    'Bingus uses software and a typeface made by other people. These are their licences, in the original language.',
+  avisarContenido: 'Report a problem',
+  actualizadoEl: 'Last updated:',
+  antesDeSeguir: 'Before you\ngo on',
+  antesDeSeguirDetalle:
+    'We’ve written down the Bingus rules and what we do with your data. Take a look to keep using the app.',
+  tengo14: 'I’m 14 or older and I accept the terms of use.',
 
   grupoPerdido: 'We can’t find that group, or you’re not in it.',
   primerBingo: 'Prepare the\nfirst bingo',
@@ -165,6 +182,9 @@ export const en: Textos = {
 
   partidaTerminada: 'Finished game',
   partidaPerdida: 'We can’t find that game.',
+  borrarBingo: 'Delete this bingo',
+  borrarBingoTitulo: 'Delete this bingo?',
+  borrarBingoDetalle: 'It will disappear for the whole group, along with its phrases. This can’t be undone.',
   resultadoBingo: 'Bingo!',
   cerradaConLinea: 'Closed with a line',
   cerradaSinLinea: 'Closed without a line',

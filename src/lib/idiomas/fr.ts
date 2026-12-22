@@ -148,6 +148,23 @@ export const fr: Textos = {
   contrasenaActual: 'Mot de passe actuel',
   contrasenaNueva: 'Nouveau mot de passe',
   contrasenaCambiada: 'Mot de passe changé',
+  borrarCuenta: 'Supprimer mon compte',
+  borrarCuentaTitulo: 'Supprimer ton compte ?',
+  borrarCuentaDetalle:
+    'Ton adresse, ton nom et ta photo seront supprimés. Les groupes que tu as créés passeront à quelqu’un d’autre ou, s’il n’y a personne d’autre, seront supprimés. Les cases que tu as cochées le resteront, sans ton nom. C’est irréversible.',
+
+  // Datos y normas
+  privacidad: 'Politique de confidentialité',
+  normas: 'Conditions d’utilisation',
+  licencias: 'Licences',
+  licenciasDetalle:
+    'Bingus utilise des logiciels et une police créés par d’autres personnes. Voici leurs licences, dans leur langue d’origine.',
+  avisarContenido: 'Signaler un problème',
+  actualizadoEl: 'Dernière mise à jour :',
+  antesDeSeguir: 'Avant de\ncontinuer',
+  antesDeSeguirDetalle:
+    'Nous avons écrit les règles de Bingus et ce que nous faisons de tes données. Jettes-y un œil pour continuer à utiliser l’app.',
+  tengo14: 'J’ai 14 ans ou plus et j’accepte les conditions d’utilisation.',
 
   grupoPerdido: 'Ce groupe est introuvable, ou tu n’en fais pas partie.',
   primerBingo: 'Prépare le\npremier bingo',
@@ -165,6 +182,9 @@ export const fr: Textos = {
 
   partidaTerminada: 'Partie terminée',
   partidaPerdida: 'Cette partie est introuvable.',
+  borrarBingo: 'Supprimer ce bingo',
+  borrarBingoTitulo: 'Supprimer ce bingo ?',
+  borrarBingoDetalle: 'Il disparaîtra pour tout le groupe, avec ses phrases. C’est irréversible.',
   resultadoBingo: 'Bingo !',
   cerradaConLinea: 'Fermée avec une ligne',
   cerradaSinLinea: 'Fermée sans ligne',
