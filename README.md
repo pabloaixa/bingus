@@ -27,3 +27,5 @@ npm run tipos && npm test     # comprueba el código
 ```
 
 El código de las pantallas está en `src/app` y sus textos, en `src/lib/idiomas`: `es.ts` manda y los demás idiomas deben tener las mismas claves. Las reglas del juego y los permisos están en la base de datos (`supabase/migrations`): la app no puede saltárselos.
+
+La política de privacidad y las normas de uso están en `src/lib/legal`. Quién responde de los datos y su correo, en `responsable.ts`. Al cambiar las dependencias hay que repetir la lista de licencias con `scripts/licencias.mjs`, que explica cómo.

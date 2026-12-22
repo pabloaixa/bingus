@@ -147,6 +147,23 @@ export const it: Textos = {
   contrasenaActual: 'Password attuale',
   contrasenaNueva: 'Nuova password',
   contrasenaCambiada: 'Password cambiata',
+  borrarCuenta: 'Elimina il mio account',
+  borrarCuentaTitulo: 'Eliminare il tuo account?',
+  borrarCuentaDetalle:
+    'Verranno eliminati la tua email, il tuo nome e la tua foto. I gruppi che hai creato passeranno a un’altra persona oppure, se ci sei solo tu, verranno eliminati. Le caselle che hai segnato resteranno segnate, senza il tuo nome. Non si può annullare.',
+
+  // Datos y normas
+  privacidad: 'Informativa sulla privacy',
+  normas: 'Condizioni d’uso',
+  licencias: 'Licenze',
+  licenciasDetalle:
+    'Bingus usa programmi e un carattere creati da altre persone. Queste sono le loro licenze, nella lingua originale.',
+  avisarContenido: 'Segnala un problema',
+  actualizadoEl: 'Ultimo aggiornamento:',
+  antesDeSeguir: 'Prima di\ncontinuare',
+  antesDeSeguirDetalle:
+    'Abbiamo scritto le regole di Bingus e che cosa facciamo con i tuoi dati. Dai un’occhiata per continuare a usare l’app.',
+  tengo14: 'Ho almeno 14 anni e accetto le condizioni d’uso.',
 
   grupoPerdido: 'Non troviamo questo gruppo, o non ne fai parte.',
   primerBingo: 'Prepara il\nprimo bingo',
@@ -164,6 +181,9 @@ export const it: Textos = {
 
   partidaTerminada: 'Partita finita',
   partidaPerdida: 'Non troviamo questa partita.',
+  borrarBingo: 'Elimina questo bingo',
+  borrarBingoTitulo: 'Eliminare questo bingo?',
+  borrarBingoDetalle: 'Sparirà per tutto il gruppo, con le sue frasi. Non si può annullare.',
   resultadoBingo: 'Bingo!',
   cerradaConLinea: 'Chiusa con linea',
   cerradaSinLinea: 'Chiusa senza linea',

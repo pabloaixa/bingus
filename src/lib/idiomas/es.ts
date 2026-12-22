@@ -155,6 +155,23 @@ export const es = {
   contrasenaActual: 'Contraseña actual',
   contrasenaNueva: 'Contraseña nueva',
   contrasenaCambiada: 'Contraseña cambiada',
+  borrarCuenta: 'Borrar mi cuenta',
+  borrarCuentaTitulo: '¿Borrar tu cuenta?',
+  borrarCuentaDetalle:
+    'Se borrarán tu correo, tu nombre y tu foto. Los grupos que creaste pasarán a otra persona y, si no hay nadie más en ellos, se borrarán. Las casillas que marcaste seguirán marcadas, sin tu nombre. No se puede deshacer.',
+
+  // Datos y normas
+  privacidad: 'Política de privacidad',
+  normas: 'Normas de uso',
+  licencias: 'Licencias',
+  licenciasDetalle:
+    'Bingus usa programas y una letra de otras personas. Estas son sus licencias, en su idioma original.',
+  avisarContenido: 'Avisar de un problema',
+  actualizadoEl: 'Última actualización:',
+  antesDeSeguir: 'Antes de\nseguir',
+  antesDeSeguirDetalle:
+    'Hemos escrito las normas de Bingus y lo que hacemos con tus datos. Échales un vistazo para seguir usando la app.',
+  tengo14: 'Tengo 14 años o más y acepto las normas de uso.',
 
   // Grupo
   grupoPerdido: 'No encontramos ese grupo, o no formas parte de él.',
@@ -174,6 +191,9 @@ export const es = {
   // Partida
   partidaTerminada: 'Partida terminada',
   partidaPerdida: 'No encontramos esa partida.',
+  borrarBingo: 'Borrar este bingo',
+  borrarBingoTitulo: '¿Borrar este bingo?',
+  borrarBingoDetalle: 'Desaparecerá para todo el grupo, con sus frases. No se puede deshacer.',
   resultadoBingo: '¡Bingo!',
   cerradaConLinea: 'Cerrada con línea',
   cerradaSinLinea: 'Cerrada sin línea',

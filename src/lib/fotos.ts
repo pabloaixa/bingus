@@ -77,3 +77,14 @@ export async function subirFoto(carpeta: string, { base64 }: FotoLista): Promise
 export async function borrarFoto(ruta: string | null) {
   if (ruta) await supabase.storage.from(ALMACEN).remove([ruta]);
 }
+
+/** Borra todas las fotos de una carpeta, también las que se quedaron sin usar. */
+export async function borrarCarpeta(carpeta: string) {
+  const almacen = supabase.storage.from(ALMACEN);
+  const { data, error } = await almacen.list(carpeta, { limit: 1000 });
+  const fallo = error ?? (data.length ? (await almacen.remove(data.map((f) => `${carpeta}/${f.name}`))).error : null);
+  if (fallo) {
+    console.warn(fallo);
+    throw new Error(textos().sinConexion);
+  }
+}

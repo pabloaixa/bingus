@@ -147,6 +147,23 @@ export const pt: Textos = {
   contrasenaActual: 'Palavra-passe atual',
   contrasenaNueva: 'Palavra-passe nova',
   contrasenaCambiada: 'Palavra-passe alterada',
+  borrarCuenta: 'Apagar a minha conta',
+  borrarCuentaTitulo: 'Apagar a tua conta?',
+  borrarCuentaDetalle:
+    'Serão apagados o teu email, o teu nome e a tua foto. Os grupos que criaste passarão para outra pessoa e, se só lá estiveres tu, serão apagados. As casas que marcaste continuarão marcadas, sem o teu nome. Não se pode desfazer.',
+
+  // Datos y normas
+  privacidad: 'Política de privacidade',
+  normas: 'Regras de utilização',
+  licencias: 'Licenças',
+  licenciasDetalle:
+    'O Bingus usa programas e um tipo de letra de outras pessoas. Estas são as suas licenças, na língua original.',
+  avisarContenido: 'Comunicar um problema',
+  actualizadoEl: 'Última atualização:',
+  antesDeSeguir: 'Antes de\ncontinuar',
+  antesDeSeguirDetalle:
+    'Escrevemos as regras do Bingus e o que fazemos com os teus dados. Dá uma vista de olhos para continuares a usar a app.',
+  tengo14: 'Tenho 14 anos ou mais e aceito as regras de utilização.',
 
   grupoPerdido: 'Não encontramos esse grupo, ou não fazes parte dele.',
   primerBingo: 'Prepara o\nprimeiro bingo',
@@ -164,6 +181,9 @@ export const pt: Textos = {
 
   partidaTerminada: 'Partida terminada',
   partidaPerdida: 'Não encontramos essa partida.',
+  borrarBingo: 'Apagar este bingo',
+  borrarBingoTitulo: 'Apagar este bingo?',
+  borrarBingoDetalle: 'Desaparecerá para todo o grupo, com as suas frases. Não se pode desfazer.',
   resultadoBingo: 'Bingo!',
   cerradaConLinea: 'Fechada com linha',
   cerradaSinLinea: 'Fechada sem linha',

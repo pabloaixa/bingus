@@ -268,7 +268,57 @@ reset role;
 select prueba.ok((select count(*) = 0 from public.grupos) and (select count(*) = 0 from public.miembros)
   and (select count(*) = 0 from public.partidas) and (select count(*) = 0 from public.casillas), 'eliminar lo borra todo');
 select prueba.ok((select pubinsert and pubupdate and not pubdelete from pg_publication where pubname = 'supabase_realtime'), 'los borrados no se difunden');
+-- Borrar un bingo terminado: solo los administradores
+select prueba.soy(:ana);
+select public.crear_grupo('Borrar') as g \gset
+select codigo as c from public.grupos where id = :'g' \gset
+select prueba.soy(:luis);
+select public.unirse_a_grupo(:'c');
+select prueba.soy(:eva);
+select public.unirse_a_grupo(:'c');
+select prueba.soy(:ana);
+select public.cambiar_administrador(:'g', :eva, true);
+select public.crear_partida(:'g', 'X', array_fill('a'::text, '{16}')) as p \gset
+select prueba.falla(format($$ select public.eliminar_partida(%L) $$, :'p'), 'todavía no ha empezado');
+select public.empezar_partida(:'p');
+select public.marcar_casilla(:'p', 0, true);
+select prueba.falla(format($$ select public.eliminar_partida(%L) $$, :'p'), 'ya ha empezado');
+select public.cerrar_partida(:'p');
+select prueba.soy(:luis);
+select prueba.falla(format($$ select public.eliminar_partida(%L) $$, :'p'), 'Solo el administrador');
+select prueba.soy(:eva);
+select actualizado_en as antes from public.grupos where id = :'g' \gset
+select public.eliminar_partida(:'p');
+select prueba.ok((select count(*) = 0 from public.partidas where id = :'p')
+  and (select count(*) = 0 from public.casillas where partida_id = :'p'), 'el bingo se borra con sus casillas');
+select prueba.ok((select actualizado_en > :'antes' from public.grupos where id = :'g'), 'al borrar un bingo, el grupo avisa');
+
+-- Borrar la cuenta: los grupos con más gente pasan a otra persona y los demás desaparecen
+select prueba.soy(:ana);
+select public.crear_partida(:'g', 'Y', array_fill('a'::text, '{16}')) as p \gset
+select public.empezar_partida(:'p');
+select public.marcar_casilla(:'p', 3, true);
+select public.crear_grupo('Sola') as sola \gset
+select public.eliminar_cuenta();
+reset role;
+select prueba.ok((select count(*) = 0 from auth.users where id = :ana) and (select count(*) = 0 from public.perfiles where id = :ana)
+  and (select count(*) = 0 from public.miembros where usuario_id = :ana), 'la cuenta desaparece entera');
+select prueba.ok((select count(*) = 0 from public.grupos where id = :'sola'), 'el grupo sin nadie más se borra');
+select prueba.ok((select administrador = :eva from public.grupos where id = :'g'), 'el grupo pasa a su otra administradora');
+select prueba.ok((select not es_admin from public.miembros where grupo_id = :'g' and usuario_id = :eva), 'quien lo hereda ya no es una administradora más');
+select prueba.ok((select marcada_en is not null and marcada_por is null from public.casillas where partida_id = :'p' and posicion = 3), 'la marca sigue, sin nombre');
+set role authenticated;
+select prueba.soy(:luis);
+select public.eliminar_cuenta();
+select prueba.soy(:eva);
+select prueba.ok((select count(*) = 1 from public.miembros) and (select administrador = :eva from public.grupos), 'si se va un jugador, el grupo no cambia de manos');
+select prueba.soy('');
+select prueba.falla($$ select public.eliminar_cuenta() $$, 'ninguna sesión');
+reset role;
+
 set role anon;
+select prueba.falla($$ select public.eliminar_cuenta() $$, 'permission denied');
+select prueba.falla($$ select public.eliminar_partida(null) $$, 'permission denied');
 select prueba.falla($$ select * from public.grupos $$, 'permission denied');
 select prueba.falla($$ select public.crear_grupo('x') $$, 'permission denied');
 select prueba.falla($$ select public.cambiar_administrador(null, null, true) $$, 'permission denied');

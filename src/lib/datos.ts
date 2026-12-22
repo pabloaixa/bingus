@@ -106,14 +106,6 @@ const aMiembro = (m: FilaMiembro): Miembro => ({
 export const esAdmin = (grupo: Grupo, usuario?: string) =>
   grupo.administrador === usuario || grupo.miembros.some((m) => m.id === usuario && m.admin);
 
-/** En orden de llegada. */
-export const leerMiembros = async (grupo: string): Promise<Miembro[]> => {
-  const filas = await pedir<FilaMiembro[]>(
-    supabase.from('miembros').select(MIEMBRO).eq('grupo_id', grupo).order('unido_en'),
-  );
-  return filas.map(aMiembro);
-};
-
 export async function leerGrupo(id: string): Promise<Grupo | null> {
   const [grupo, ultimas, terminadas] = await Promise.all([
     pedir<FilaGrupo | null>(
@@ -236,5 +228,7 @@ export const corregirFrase = (partida: string, posicion: number, texto: string) 
 export const marcarCasilla = (partida: string, posicion: number, marcada: boolean) =>
   llamar('marcar_casilla', { p_partida: partida, p_posicion: posicion, p_marcada: marcada });
 export const cerrarPartida = (partida: string) => llamar('cerrar_partida', { p_partida: partida });
+export const eliminarPartida = (partida: string) => llamar('eliminar_partida', { p_partida: partida });
+export const eliminarCuenta = () => llamar('eliminar_cuenta', {});
 
 export const mensajeDe = (error: unknown) => (error instanceof Error ? error.message : textos().algoHaFallado);

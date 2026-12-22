@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { BackHandler, Platform } from 'react-native';
 
+import { CasillaNormas } from '@/componentes/aceptar';
 import { Boton, Campo, Formulario, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
-import { errorDeCuenta } from '@/lib/cuenta';
+import { errorDeCuenta, NORMAS_ACEPTADAS } from '@/lib/cuenta';
 import { useTextos } from '@/lib/idioma';
 import { supabase } from '@/lib/supabase';
 
@@ -56,9 +57,10 @@ export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver
   const [nombre, setNombre] = useState('');
   const [clave, setClave] = useState('');
   const [repetida, setRepetida] = useState('');
+  const [aceptado, setAceptado] = useState(false);
   const [porConfirmar, setPorConfirmar] = useState(false);
   const { ocupado, error, ejecutar } = useAccion();
-  const incompleto = !nombre.trim() || !correo.trim() || !clave || !repetida;
+  const incompleto = !nombre.trim() || !correo.trim() || !clave || !repetida || !aceptado;
 
   // El botón de atrás de Android vuelve a entrar en lugar de cerrar la app.
   useEffect(() => {
@@ -78,7 +80,7 @@ export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver
       const respuesta = await supabase.auth.signUp({
         email: correo.trim(),
         password: clave,
-        options: { data: { nombre: nombre.trim() } },
+        options: { data: { nombre: nombre.trim(), ...NORMAS_ACEPTADAS } },
       });
       if (respuesta.error) throw errorDeCuenta(respuesta.error);
       setPorConfirmar(!respuesta.data.session);
@@ -122,6 +124,7 @@ export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver
           onSubmitEditing={enviar}
         />
       </Formulario>
+      <CasillaNormas aceptado={aceptado} onCambiar={setAceptado} />
       <TextoError>{error}</TextoError>
       {porConfirmar ? <Parrafo>{t.confirmaCorreo}</Parrafo> : null}
     </Pantalla>
