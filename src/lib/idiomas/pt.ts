@@ -29,7 +29,24 @@ export const pt: Textos = {
   correo: 'Email',
   contrasena: 'Palavra-passe',
   ochoCaracteres: '8 caracteres ou mais',
+  repiteContrasena: 'Repete a palavra-passe',
+  contrasenasDistintas: 'As duas palavras-passe não coincidem.',
   confirmaCorreo: 'Enviámos-te um email. Abre-o para confirmar a conta e volta a entrar.',
+
+  // Versión nueva
+  versionNueva: 'Há uma\nversão nova',
+  versionNuevaDetalle: 'É descarregada e instalada aqui mesmo. Os teus grupos e bingos ficam como estão.',
+  actualizarAhora: 'Atualizar agora',
+  masTarde: 'Mais tarde',
+  descargando: 'A descarregar…',
+  listaParaInstalar:
+    'Já está descarregada. Confirma a instalação quando o Android pedir. Da primeira vez, também vai pedir autorização para instalar apps a partir do Bingus.',
+  instalar: 'Instalar',
+  descargaFallo: 'Não conseguimos descarregá-la. Verifica a ligação e tenta outra vez.',
+  instaladorFallo: 'Não conseguimos abrir o instalador.',
+  descargarNavegador: 'Descarregar com o navegador',
+  version: 'Versão',
+  porcentajeDescargado: (n: number) => `${n} % descarregado`,
 
   tusGrupos: 'Os teus grupos',
   sinGrupos: 'Ainda não\ntens grupos',

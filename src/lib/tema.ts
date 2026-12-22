@@ -15,6 +15,8 @@ export const fondo = {
   jugando: '#FFCB3D',
   porEmpezar: '#86A8FF',
   terminado: '#5FD0A5',
+  /** Aparte del juego: hay una versión nueva de la app. */
+  version: '#D9A5FF',
 };
 
 /** En Android cada grosor es una letra distinta, así que se usa esto en lugar de fontWeight. */

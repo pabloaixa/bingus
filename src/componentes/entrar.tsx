@@ -1,35 +1,85 @@
-import { Stack } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, Platform } from 'react-native';
 
 import { Boton, Campo, Formulario, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
-import { Entra, Toque } from './animaciones';
 import { errorDeCuenta } from '@/lib/cuenta';
-import { nombreDeIdioma, useIdioma } from '@/lib/idioma';
+import { useTextos } from '@/lib/idioma';
 import { supabase } from '@/lib/supabase';
-import { color, letra } from '@/lib/tema';
 
-/** Se muestra en la pantalla de inicio mientras no hay sesión, sin cambiar de dirección. */
-export function Entrar() {
-  const { t, idioma, volverAElegir } = useIdioma();
-  const [nueva, setNueva] = useState(false);
-  const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
+type Correo = { correo: string; setCorreo: (correo: string) => void };
+
+// En las dos, al haber sesión la app cambia de pantalla sola.
+
+export function Entrar({ correo, setCorreo, onCrear }: Correo & { onCrear: () => void }) {
+  const t = useTextos();
   const [clave, setClave] = useState('');
-  const [porConfirmar, setPorConfirmar] = useState(false);
   const { ocupado, error, ejecutar } = useAccion();
-
-  const incompleto = !correo.trim() || clave.length < (nueva ? 8 : 1) || (nueva && !nombre.trim());
+  const incompleto = !correo.trim() || !clave;
 
   const enviar = () => {
     if (incompleto) return;
     void ejecutar(async () => {
-      const datos = { email: correo.trim(), password: clave };
-      const respuesta = nueva
-        ? await supabase.auth.signUp({ ...datos, options: { data: { nombre: nombre.trim() } } })
-        : await supabase.auth.signInWithPassword(datos);
+      const respuesta = await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave });
       if (respuesta.error) throw errorDeCuenta(respuesta.error);
-      // Con sesión, la app cambia de pantalla sola.
+    });
+  };
+
+  return (
+    <Pantalla
+      pie={
+        <>
+          <Boton texto={t.entrar} onPress={enviar} desactivado={ocupado || incompleto} />
+          <Boton texto={t.noTengoCuenta} tipo="secundario" onPress={onCrear} />
+        </>
+      }
+    >
+      <Portada>{t.entraEnTuCuenta}</Portada>
+      <Formulario>
+        <CampoCorreo correo={correo} setCorreo={setCorreo} />
+        <Campo
+          etiqueta={t.contrasena}
+          value={clave}
+          onChangeText={setClave}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="current-password"
+          onSubmitEditing={enviar}
+        />
+      </Formulario>
+      <TextoError>{error}</TextoError>
+    </Pantalla>
+  );
+}
+
+export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver: () => void }) {
+  const t = useTextos();
+  const [nombre, setNombre] = useState('');
+  const [clave, setClave] = useState('');
+  const [repetida, setRepetida] = useState('');
+  const [porConfirmar, setPorConfirmar] = useState(false);
+  const { ocupado, error, ejecutar } = useAccion();
+  const incompleto = !nombre.trim() || !correo.trim() || clave.length < 8 || !repetida;
+
+  // El botón de atrás de Android vuelve a entrar en lugar de cerrar la app.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const atras = BackHandler.addEventListener('hardwareBackPress', () => {
+      onVolver();
+      return true;
+    });
+    return () => atras.remove();
+  }, [onVolver]);
+
+  const enviar = () => {
+    if (incompleto) return;
+    void ejecutar(async () => {
+      if (clave !== repetida) throw new Error(t.contrasenasDistintas);
+      const respuesta = await supabase.auth.signUp({
+        email: correo.trim(),
+        password: clave,
+        options: { data: { nombre: nombre.trim() } },
+      });
+      if (respuesta.error) throw errorDeCuenta(respuesta.error);
       setPorConfirmar(!respuesta.data.session);
     });
   };
@@ -38,58 +88,38 @@ export function Entrar() {
     <Pantalla
       pie={
         <>
-          <Boton texto={nueva ? t.crearCuenta : t.entrar} onPress={enviar} desactivado={ocupado || incompleto} />
-          <Boton
-            texto={nueva ? t.yaTengoCuenta : t.noTengoCuenta}
-            tipo="secundario"
-            onPress={() => {
-              setNueva(!nueva);
-              setPorConfirmar(false);
-            }}
-          />
+          <Boton texto={t.crearCuenta} onPress={enviar} desactivado={ocupado || incompleto} />
+          <Boton texto={t.yaTengoCuenta} tipo="secundario" onPress={onVolver} />
         </>
       }
     >
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Toque role="button" aria-label={t.idioma} style={e.idioma} onPress={volverAElegir}>
-              <Text style={e.textoIdioma}>{nombreDeIdioma(idioma)}</Text>
-            </Toque>
-          ),
-        }}
-      />
-      <Portada>{nueva ? t.creaTuCuenta : t.entraEnTuCuenta}</Portada>
+      <Portada>{t.creaTuCuenta}</Portada>
       <Formulario>
-        {nueva ? (
-          <Entra>
-            <Campo
-              etiqueta={t.tuNombre}
-              nota={t.asiTeVeran}
-              value={nombre}
-              onChangeText={setNombre}
-              maxLength={30}
-              autoComplete="name"
-            />
-          </Entra>
-        ) : null}
         <Campo
-          etiqueta={t.correo}
-          value={correo}
-          onChangeText={setCorreo}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
+          etiqueta={t.tuNombre}
+          nota={t.asiTeVeran}
+          value={nombre}
+          onChangeText={setNombre}
+          maxLength={30}
+          autoComplete="name"
         />
+        <CampoCorreo correo={correo} setCorreo={setCorreo} />
         <Campo
           etiqueta={t.contrasena}
-          nota={nueva ? t.ochoCaracteres : undefined}
+          nota={t.ochoCaracteres}
           value={clave}
           onChangeText={setClave}
           secureTextEntry
           autoCapitalize="none"
-          autoComplete={nueva ? 'new-password' : 'current-password'}
+          autoComplete="new-password"
+        />
+        <Campo
+          etiqueta={t.repiteContrasena}
+          value={repetida}
+          onChangeText={setRepetida}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
           onSubmitEditing={enviar}
         />
       </Formulario>
@@ -99,7 +129,14 @@ export function Entrar() {
   );
 }
 
-const e = StyleSheet.create({
-  idioma: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
-  textoIdioma: { color: color.tinta, fontSize: 16, fontFamily: letra.semi },
-});
+const CampoCorreo = ({ correo, setCorreo }: Correo) => (
+  <Campo
+    etiqueta={useTextos().correo}
+    value={correo}
+    onChangeText={setCorreo}
+    keyboardType="email-address"
+    autoCapitalize="none"
+    autoCorrect={false}
+    autoComplete="email"
+  />
+);
