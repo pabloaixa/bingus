@@ -2,9 +2,23 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Boton, Campo, Cargando, Dialogo, Pantalla, Parrafo, TextoError, Titulo, useAccion } from '@/componentes/basicos';
+import {
+  Boton,
+  Campo,
+  Cargando,
+  Dialogo,
+  Hoja,
+  Pantalla,
+  Parrafo,
+  Portada,
+  TextoError,
+  Titulo,
+  useAccion,
+} from '@/componentes/basicos';
 import { Bolas } from '@/componentes/bolas';
-import { Carton } from '@/componentes/carton';
+import { Carton, CartonPreparar, HOJA_CARTON } from '@/componentes/carton';
+import { Confeti } from '@/componentes/confeti';
+import { Leyenda, Marcador } from '@/componentes/marcador';
 import {
   cerrarPartida,
   corregirFrase,
@@ -12,13 +26,14 @@ import {
   marcarCasilla,
   type Casilla,
   type Grupo,
+  type Miembro,
   type PartidaConCasillas,
 } from '@/lib/datos';
 import { invitar } from '@/lib/invitacion';
-import { CASILLAS } from '@/lib/lineas';
-import { fechaCorta, resultado } from '@/lib/textos';
+import { faltanParaLinea, MINIMO } from '@/lib/lineas';
+import { animo, fechaCorta, resultado } from '@/lib/textos';
 import { useSesion } from '@/lib/sesion';
-import { color } from '@/lib/tema';
+import { color, fondo, letra } from '@/lib/tema';
 import { useGrupo } from '@/lib/usar-grupo';
 
 export default function PantallaGrupo() {
@@ -59,52 +74,88 @@ function Contenido({ grupo, error, recargar }: Props) {
       await crearPartida(grupo.id, 'Bingo', frases);
       router.push({ pathname: '/grupo/[id]/editar', params: { id: grupo.id } });
     });
-  const vacias = Array.from({ length: CASILLAS }, () => '');
+  const vacias = Array.from({ length: MINIMO }, () => '');
+
+  const invitarBoton = (
+    <Boton
+      texto={copiado ? 'Invitación copiada' : 'Invitar a alguien'}
+      tipo="secundario"
+      onPress={() => accion.ejecutar(async () => setCopiado((await invitar(grupo.nombre, grupo.codigo)) === 'copiado'))}
+    />
+  );
+  const tono =
+    ultima?.estado === 'activa' ? fondo.jugando : ultima?.estado === 'terminada' ? fondo.terminado : fondo.porEmpezar;
 
   return (
-    <Pantalla>
+    <Pantalla
+      fondo={tono}
+      pie={
+        // Sin ninguna partida cabe todo, y los botones van juntos abajo.
+        ultima ? undefined : (
+          <>
+            {soyAdmin ? (
+              <Boton texto="Preparar un bingo" onPress={() => nueva(vacias)} desactivado={accion.ocupado} />
+            ) : null}
+            {invitarBoton}
+          </>
+        )
+      }
+    >
       <TextoError>{error}</TextoError>
       {ultima && ultima.estado !== 'borrador' ? (
-        <Partida key={ultima.id} partida={ultima} soyAdmin={soyAdmin} quien={quien} recargar={recargar} />
+        <Partida
+          key={ultima.id}
+          partida={ultima}
+          miembros={grupo.miembros}
+          yo={yo}
+          soyAdmin={soyAdmin}
+          quien={quien}
+          recargar={recargar}
+        />
       ) : null}
 
+      {!ultima ? <Portada>{soyAdmin ? 'Prepara el\nprimer bingo' : 'Esperando\nel bingo'}</Portada> : null}
       {!soyAdmin && ultima?.estado !== 'activa' ? (
         <Parrafo>{nombreDe(grupo.administrador)} todavía no ha empezado un bingo nuevo. Aparecerá aquí solo.</Parrafo>
       ) : null}
       {soyAdmin && ultima?.estado === 'borrador' ? (
         <>
-          <Titulo>{ultima.titulo}</Titulo>
-          <Parrafo>
-            Lo estás preparando: {ultima.casillas.filter((c) => c.texto).length} de {CASILLAS} frases. Los demás no lo ven
-            hasta que lo empieces.
-          </Parrafo>
+          <Marcador
+            titulo={ultima.titulo}
+            hechas={ultima.casillas.filter((c) => c.texto).length}
+            total={ultima.casillas.length}
+            detalle="Frases escritas"
+          />
+          <Hoja estilo={HOJA_CARTON}>
+            <CartonPreparar
+              frases={ultima.casillas.map((c) => c.texto)}
+              onElegir={() => router.push({ pathname: '/grupo/[id]/editar', params: { id: grupo.id } })}
+            />
+          </Hoja>
+          <Parrafo>Los demás no verán el cartón hasta que empieces el bingo.</Parrafo>
           <Boton
             texto="Seguir preparando el bingo"
             onPress={() => router.push({ pathname: '/grupo/[id]/editar', params: { id: grupo.id } })}
           />
         </>
       ) : null}
-      {soyAdmin && (!ultima || ultima.estado === 'terminada') ? (
+      {soyAdmin && ultima?.estado === 'terminada' ? (
         <>
           <Boton texto="Preparar un bingo nuevo" onPress={() => nueva(vacias)} desactivado={accion.ocupado} />
-          {ultima ? (
-            <Boton
-              texto="Partir de las frases anteriores"
-              tipo="secundario"
-              onPress={() => nueva(ultima.casillas.map((c) => c.texto))}
-              desactivado={accion.ocupado}
-            />
-          ) : null}
+          <Boton
+            texto="Partir de las frases anteriores"
+            tipo="secundario"
+            onPress={() => nueva(ultima.casillas.map((c) => c.texto))}
+            desactivado={accion.ocupado}
+          />
         </>
       ) : null}
       <TextoError>{accion.error}</TextoError>
 
-      <View style={e.seccion}>
+      <Hoja>
         <Titulo>Jugadores</Titulo>
         <Parrafo>
-          {grupo.miembros
-            .map((m) => m.nombre + (m.id === grupo.administrador ? ' (administrador)' : ''))
-            .join(', ')}
+          {grupo.miembros.map((m) => m.nombre + (m.id === grupo.administrador ? ' (administrador)' : '')).join(', ')}
         </Parrafo>
         <View style={e.codigo}>
           <Text style={e.etiquetaCodigo}>Código para unirse</Text>
@@ -112,17 +163,11 @@ function Contenido({ grupo, error, recargar }: Props) {
             {grupo.codigo}
           </Text>
         </View>
-        <Boton
-          texto={copiado ? 'Invitación copiada' : 'Invitar a alguien'}
-          tipo="secundario"
-          onPress={() =>
-            accion.ejecutar(async () => setCopiado((await invitar(grupo.nombre, grupo.codigo)) === 'copiado'))
-          }
-        />
-      </View>
+        {ultima ? invitarBoton : null}
+      </Hoja>
 
       {grupo.terminadas.length > 0 ? (
-        <View style={e.seccion}>
+        <Hoja>
           <Titulo>Partidas terminadas</Titulo>
           {grupo.terminadas.map((p) => (
             <Pressable
@@ -137,7 +182,7 @@ function Contenido({ grupo, error, recargar }: Props) {
               </Text>
             </Pressable>
           ))}
-        </View>
+        </Hoja>
       ) : null}
     </Pantalla>
   );
@@ -148,12 +193,14 @@ type Quien = (id: string | null, otro: string, tu: string) => string;
 
 type PropsPartida = {
   partida: PartidaConCasillas;
+  miembros: Miembro[];
+  yo?: string;
   soyAdmin: boolean;
   quien: Quien;
   recargar: () => Promise<void>;
 };
 
-function Partida({ partida, soyAdmin, quien, recargar }: PropsPartida) {
+function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPartida) {
   const activa = partida.estado === 'activa';
   // Mientras responde el servidor, la casilla ya se ve como la dejó el jugador.
   const [enCurso, setEnCurso] = useState<ReadonlyMap<number, boolean>>(new Map());
@@ -168,9 +215,13 @@ function Partida({ partida, soyAdmin, quien, recargar }: PropsPartida) {
   const casillas = partida.casillas.map((c) => {
     const marcada = enCurso.get(c.posicion);
     if (marcada === undefined || marcada === Boolean(c.marcada_en)) return c;
-    return { ...c, marcada_en: marcada ? 'ahora' : null };
+    return { ...c, marcada_en: marcada ? new Date().toISOString() : null, marcada_por: marcada ? (yo ?? null) : null };
   });
-  const marcadas = casillas.filter((c) => c.marcada_en).length;
+  const marcadas = new Set(casillas.filter((c) => c.marcada_en).map((c) => c.posicion));
+  const faltan = faltanParaLinea(marcadas, casillas.length);
+  const reciente = partida.casillas
+    .filter((c) => c.marcada_en)
+    .reduce<Casilla | null>((a, c) => (a && a.marcada_en! >= c.marcada_en! ? a : c), null);
 
   const marcar = async (posicion: number, marcada: boolean) => {
     setAbierta(undefined);
@@ -197,7 +248,7 @@ function Partida({ partida, soyAdmin, quien, recargar }: PropsPartida) {
       return;
     } else if (casilla.marcada_en) {
       setAbierta({ tipo: 'marcada', casilla });
-    } else if (marcadas === CASILLAS - 1) {
+    } else if (marcadas.size === casillas.length - 1) {
       // La última acaba la partida y ya no se puede deshacer.
       setAbierta({ tipo: 'ultima', casilla });
     } else {
@@ -223,16 +274,25 @@ function Partida({ partida, soyAdmin, quien, recargar }: PropsPartida) {
 
   return (
     <View style={e.seccion}>
-      <Titulo>{partida.titulo}</Titulo>
-      <Parrafo>
-        {corrigiendo
-          ? 'Toca la frase que quieras corregir. Las marcas no cambian.'
-          : activa
-            ? `${marcadas} de ${CASILLAS} casillas. ${partida.linea_en ? 'Ya tenéis línea: ¡a por el bingo!' : 'Toca una casilla cuando se cumpla.'}`
-            : resultado(partida)}
-      </Parrafo>
-      <Carton casillas={casillas} onPulsar={activa ? pulsar : undefined} />
+      <Marcador
+        titulo={partida.titulo}
+        hechas={marcadas.size}
+        total={casillas.length}
+        detalle={corrigiendo ? 'Toca la frase que quieras corregir' : activa ? animo(faltan) : resultado(partida)}
+        fiesta={faltan === 0 ? (activa ? fondo.jugando : fondo.terminado) : undefined}
+      />
+      <Hoja estilo={HOJA_CARTON}>
+        <Leyenda miembros={miembros} casillas={casillas} yo={yo} />
+        <Carton casillas={casillas} miembros={miembros} onPulsar={activa ? pulsar : undefined} />
+      </Hoja>
       <TextoError>{fallo}</TextoError>
+      {activa && reciente ? (
+        <View style={e.aviso}>
+          <Text style={e.textoAviso}>
+            {mayuscula(quien(reciente.marcada_por, 'lo último lo marcó', 'lo último lo marcaste'))}: «{reciente.texto}»
+          </Text>
+        </View>
+      ) : null}
       {soyAdmin && activa ? (
         <View style={e.acciones}>
           <Boton
@@ -246,9 +306,15 @@ function Partida({ partida, soyAdmin, quien, recargar }: PropsPartida) {
 
       {activa && abierta?.tipo === 'marcada' ? (
         <Dialogo titulo={abierta.casilla.texto} onCerrar={cerrarDialogo}>
-          <Parrafo>La {quien(abierta.casilla.marcada_por, 'marcó', 'marcaste')}. Si fue un error, puedes quitar la marca.</Parrafo>
+          <Parrafo>
+            La {quien(abierta.casilla.marcada_por, 'marcó', 'marcaste')}. Si fue un error, puedes quitar la marca.
+          </Parrafo>
           <Boton texto="Dejarla marcada" onPress={cerrarDialogo} />
-          <Boton texto="Quitar la marca" tipo="secundario" onPress={() => void marcar(abierta.casilla.posicion, false)} />
+          <Boton
+            texto="Quitar la marca"
+            tipo="secundario"
+            onPress={() => void marcar(abierta.casilla.posicion, false)}
+          />
         </Dialogo>
       ) : null}
       {activa && abierta?.tipo === 'ultima' ? (
@@ -279,19 +345,28 @@ function Partida({ partida, soyAdmin, quien, recargar }: PropsPartida) {
         </Dialogo>
       ) : null}
       {celebracion.tipo ? (
-        <Dialogo titulo={celebracion.tipo === 'bingo' ? '¡Cartón completo!' : '¡Primera línea!'} onCerrar={celebracion.cerrar}>
+        <Dialogo
+          titulo={celebracion.tipo === 'bingo' ? '¡Cartón completo!' : '¡Primera línea!'}
+          onCerrar={celebracion.cerrar}
+        >
+          <Confeti />
           <Bolas texto={celebracion.tipo === 'bingo' ? 'BINGO' : 'LÍNEA'} />
           <Parrafo>
             {celebracion.tipo === 'bingo'
               ? `Lo habéis conseguido entre todos. La última casilla la ${quien(partida.bingo_por, 'marcó', 'marcaste')}.`
               : `La ${quien(partida.linea_por, 'completó', 'completaste')}. Ahora, a por el cartón entero.`}
           </Parrafo>
-          <Boton texto={celebracion.tipo === 'bingo' ? 'Ver el cartón' : 'Seguir jugando'} onPress={celebracion.cerrar} />
+          <Boton
+            texto={celebracion.tipo === 'bingo' ? 'Ver el cartón' : 'Seguir jugando'}
+            onPress={celebracion.cerrar}
+          />
         </Dialogo>
       ) : null}
     </View>
   );
 }
+
+const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 /** Avisa cuando la línea o el bingo ocurren mientras la partida está en pantalla. */
 function useCelebracion({ linea_en, final }: PartidaConCasillas) {
@@ -306,13 +381,15 @@ function useCelebracion({ linea_en, final }: PartidaConCasillas) {
 }
 
 const e = StyleSheet.create({
-  seccion: { gap: 12, marginBottom: 8 },
+  seccion: { gap: 14 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  codigo: { backgroundColor: color.papel, borderRadius: 14, padding: 14, alignItems: 'center', gap: 2 },
-  etiquetaCodigo: { color: color.suave, fontSize: 14 },
-  letrasCodigo: { color: color.tinta, fontSize: 28, fontWeight: '800', letterSpacing: 4 },
-  terminada: { backgroundColor: color.papel, borderRadius: 14, padding: 14, gap: 2 },
-  pulsada: { opacity: 0.75 },
-  nombrePartida: { color: color.tinta, fontSize: 16, fontWeight: '700' },
-  nota: { color: color.suave, fontSize: 14 },
+  aviso: { backgroundColor: color.papel, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 14 },
+  textoAviso: { color: color.tinta, fontSize: 15, lineHeight: 20, fontFamily: letra.semi },
+  codigo: { backgroundColor: color.gris, borderRadius: 22, padding: 16, alignItems: 'center', gap: 2 },
+  etiquetaCodigo: { color: color.suave, fontSize: 15, fontFamily: letra.media },
+  letrasCodigo: { color: color.tinta, fontSize: 30, lineHeight: 38, fontFamily: letra.negrita, letterSpacing: 4 },
+  terminada: { minHeight: 64, justifyContent: 'center', borderTopWidth: 1, borderTopColor: color.raya },
+  pulsada: { opacity: 0.7 },
+  nombrePartida: { color: color.tinta, fontSize: 17, lineHeight: 22, fontFamily: letra.semi },
+  nota: { color: color.suave, fontSize: 15, lineHeight: 20, fontFamily: letra.media },
 });

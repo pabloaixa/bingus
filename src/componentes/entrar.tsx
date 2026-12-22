@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
-import { Boton, Campo, Pantalla, Parrafo, TextoError, Titulo, useAccion } from '@/componentes/basicos';
-import { Bolas } from '@/componentes/bolas';
+import { Boton, Campo, Formulario, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
 import { supabase } from '@/lib/supabase';
 
 const ERRORES: Record<string, string> = {
@@ -42,41 +41,57 @@ export function Entrar() {
   };
 
   return (
-    <Pantalla>
-      <Bolas />
-      <Titulo>{nueva ? 'Crea tu cuenta' : 'Entra en tu cuenta'}</Titulo>
-      {nueva ? (
-        <Campo etiqueta="Tu nombre, como lo verá el grupo" value={nombre} onChangeText={setNombre} maxLength={30} autoComplete="name" />
-      ) : null}
-      <Campo
-        etiqueta="Correo electrónico"
-        value={correo}
-        onChangeText={setCorreo}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="email"
-      />
-      <Campo
-        etiqueta={nueva ? 'Contraseña (8 caracteres o más)' : 'Contraseña'}
-        value={clave}
-        onChangeText={setClave}
-        secureTextEntry
-        autoCapitalize="none"
-        autoComplete={nueva ? 'new-password' : 'current-password'}
-        onSubmitEditing={enviar}
-      />
+    <Pantalla
+      pie={
+        <>
+          <Boton texto={nueva ? 'Crear cuenta' : 'Entrar'} onPress={enviar} desactivado={ocupado || incompleto} />
+          <Boton
+            texto={nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}
+            tipo="secundario"
+            onPress={() => {
+              setNueva(!nueva);
+              setPorConfirmar(false);
+            }}
+          />
+        </>
+      }
+    >
+      <Portada>{nueva ? 'Crea tu\ncuenta' : 'Entra en\ntu cuenta'}</Portada>
+      <Formulario>
+        {nueva ? (
+          <Campo
+            etiqueta="Tu nombre"
+            nota="Así te verá el grupo"
+            value={nombre}
+            onChangeText={setNombre}
+            maxLength={30}
+            autoComplete="name"
+          />
+        ) : null}
+        <Campo
+          etiqueta="Correo electrónico"
+          value={correo}
+          onChangeText={setCorreo}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+        />
+        <Campo
+          etiqueta="Contraseña"
+          nota={nueva ? '8 caracteres o más' : undefined}
+          value={clave}
+          onChangeText={setClave}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete={nueva ? 'new-password' : 'current-password'}
+          onSubmitEditing={enviar}
+        />
+      </Formulario>
       <TextoError>{error}</TextoError>
-      {porConfirmar ? <Parrafo>Te hemos enviado un correo. Ábrelo para confirmar la cuenta y vuelve a entrar.</Parrafo> : null}
-      <Boton texto={nueva ? 'Crear cuenta' : 'Entrar'} onPress={enviar} desactivado={ocupado || incompleto} />
-      <Boton
-        texto={nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}
-        tipo="enlace"
-        onPress={() => {
-          setNueva(!nueva);
-          setPorConfirmar(false);
-        }}
-      />
+      {porConfirmar ? (
+        <Parrafo>Te hemos enviado un correo. Ábrelo para confirmar la cuenta y vuelve a entrar.</Parrafo>
+      ) : null}
     </Pantalla>
   );
 }
