@@ -1,7 +1,7 @@
 import type { Legales } from '.';
 import { RESPONSABLE } from './responsable';
 
-const { nombre, correo, region } = RESPONSABLE;
+const { nombre, correo } = RESPONSABLE;
 
 export const it: Legales = {
   privacidad: [
@@ -32,7 +32,7 @@ export const it: Legales = {
       parrafos: [
         '• Le persone dei tuoi gruppi vedono il tuo nome, la tua foto, il tuo colore e quello che segni. Non vedono la tua email.',
         '• Una foto si può aprire senza account se si ha il suo indirizzo, che è lungo e casuale.',
-        `• Supabase conserva i dati per nostro conto, su server che si trovano qui: ${region}. È un’azienda di Singapore e, per dare assistenza, può accedervi da fuori dell’Unione europea, con le clausole di protezione approvate dalla Commissione europea.`,
+        '• Supabase conserva i dati per nostro conto, su server a Francoforte (Germania). È un’azienda di Singapore e, per dare assistenza, può accedervi da fuori dell’Unione europea, con le clausole di protezione approvate dalla Commissione europea.',
         '• GitHub, negli Stati Uniti, ospita il sito e i download. Riceve il tuo indirizzo IP quando li visiti e quando l’app cerca una nuova versione, e lo tratta secondo la propria informativa.',
         '• Le autorità, solo se la legge ci obbliga.',
       ],

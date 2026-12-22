@@ -1,9 +1,7 @@
 /** Quién responde de Bingus y de los datos que guarda. Sale en la política de privacidad y en las normas. */
 export const RESPONSABLE = {
-  nombre: 'PENDIENTE: nombre y apellidos',
-  correo: 'PENDIENTE: correo de contacto',
-  /** Dónde están los servidores de Supabase. Se ve en los ajustes del proyecto. */
-  region: 'PENDIENTE: región',
+  nombre: 'Pablo Aixa Climent',
+  correo: 'pabloaixacliment2007se@gmail.com',
 };
 
 /**

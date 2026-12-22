@@ -1,7 +1,7 @@
 import type { Legales } from '.';
 import { RESPONSABLE } from './responsable';
 
-const { nombre, correo, region } = RESPONSABLE;
+const { nombre, correo } = RESPONSABLE;
 
 /** Esta es la versión original: las demás son traducciones suyas. */
 export const es: Legales = {
@@ -33,7 +33,7 @@ export const es: Legales = {
       parrafos: [
         '• La gente de tus grupos ve tu nombre, tu foto, tu color y lo que marcas. No ve tu correo.',
         '• Una foto se puede abrir sin cuenta si se tiene su dirección, que es larga y aleatoria.',
-        `• Supabase guarda los datos por encargo nuestro, en servidores de ${region}. Es una empresa de Singapur y, para dar soporte, puede acceder a ellos desde fuera de la Unión Europea, con las cláusulas de protección que aprobó la Comisión Europea.`,
+        '• Supabase guarda los datos por encargo nuestro, en servidores de Fráncfort (Alemania). Es una empresa de Singapur y, para dar soporte, puede acceder a ellos desde fuera de la Unión Europea, con las cláusulas de protección que aprobó la Comisión Europea.',
         '• GitHub, de Estados Unidos, aloja la web y las descargas. Recibe tu dirección IP cuando las visitas y cuando la app busca una versión nueva, y la trata según su propia política.',
         '• Las autoridades, solo si la ley nos obliga.',
       ],
