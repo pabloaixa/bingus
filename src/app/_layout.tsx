@@ -38,9 +38,6 @@ function Pantallas() {
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Protected guard={!sesion}>
-        <Stack.Screen name="entrar" options={{ headerBackVisible: false }} />
-      </Stack.Protected>
       <Stack.Protected guard={Boolean(sesion)}>
         <Stack.Screen name="unirse" options={{ title: 'Unirse a un grupo' }} />
         <Stack.Screen name="grupo/[id]/index" />

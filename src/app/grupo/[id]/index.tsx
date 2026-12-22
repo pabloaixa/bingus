@@ -48,8 +48,8 @@ type Props = { grupo: Grupo; error: string | null; recargar: () => Promise<void>
 function Contenido({ grupo, error, recargar }: Props) {
   const yo = useSesion().sesion?.user.id;
   const soyAdmin = grupo.administrador === yo;
-  const nombreDe = (id: string | null) =>
-    id === yo ? 'tú' : (grupo.miembros.find((m) => m.id === id)?.nombre ?? 'alguien');
+  const nombreDe = (id: string | null) => grupo.miembros.find((m) => m.id === id)?.nombre ?? 'Alguien';
+  const quien: Quien = (id, otro, tu) => (id === yo ? `${tu} tú` : `${otro} ${nombreDe(id)}`);
   const { ultima } = grupo;
   const accion = useAccion();
   const [copiado, setCopiado] = useState(false);
@@ -65,7 +65,7 @@ function Contenido({ grupo, error, recargar }: Props) {
     <Pantalla>
       <TextoError>{error}</TextoError>
       {ultima && ultima.estado !== 'borrador' ? (
-        <Partida key={ultima.id} partida={ultima} soyAdmin={soyAdmin} nombreDe={nombreDe} recargar={recargar} />
+        <Partida key={ultima.id} partida={ultima} soyAdmin={soyAdmin} quien={quien} recargar={recargar} />
       ) : null}
 
       {!soyAdmin && ultima?.estado !== 'activa' ? (
@@ -143,14 +143,17 @@ function Contenido({ grupo, error, recargar }: Props) {
   );
 }
 
+/** «marcó Luis» o «marcaste tú». */
+type Quien = (id: string | null, otro: string, tu: string) => string;
+
 type PropsPartida = {
   partida: PartidaConCasillas;
   soyAdmin: boolean;
-  nombreDe: (id: string | null) => string;
+  quien: Quien;
   recargar: () => Promise<void>;
 };
 
-function Partida({ partida, soyAdmin, nombreDe, recargar }: PropsPartida) {
+function Partida({ partida, soyAdmin, quien, recargar }: PropsPartida) {
   const activa = partida.estado === 'activa';
   // Mientras responde el servidor, la casilla ya se ve como la dejó el jugador.
   const [enCurso, setEnCurso] = useState<ReadonlyMap<number, boolean>>(new Map());
@@ -226,7 +229,7 @@ function Partida({ partida, soyAdmin, nombreDe, recargar }: PropsPartida) {
           ? 'Toca la frase que quieras corregir. Las marcas no cambian.'
           : activa
             ? `${marcadas} de ${CASILLAS} casillas. ${partida.linea_en ? 'Ya tenéis línea: ¡a por el bingo!' : 'Toca una casilla cuando se cumpla.'}`
-            : `${resultado(partida)}.`}
+            : resultado(partida)}
       </Parrafo>
       <Carton casillas={casillas} onPulsar={activa ? pulsar : undefined} />
       <TextoError>{fallo}</TextoError>
@@ -243,7 +246,7 @@ function Partida({ partida, soyAdmin, nombreDe, recargar }: PropsPartida) {
 
       {activa && abierta?.tipo === 'marcada' ? (
         <Dialogo titulo={abierta.casilla.texto} onCerrar={cerrarDialogo}>
-          <Parrafo>La marcó {nombreDe(abierta.casilla.marcada_por)}. Si fue un error, puedes quitar la marca.</Parrafo>
+          <Parrafo>La {quien(abierta.casilla.marcada_por, 'marcó', 'marcaste')}. Si fue un error, puedes quitar la marca.</Parrafo>
           <Boton texto="Dejarla marcada" onPress={cerrarDialogo} />
           <Boton texto="Quitar la marca" tipo="secundario" onPress={() => void marcar(abierta.casilla.posicion, false)} />
         </Dialogo>
@@ -280,8 +283,8 @@ function Partida({ partida, soyAdmin, nombreDe, recargar }: PropsPartida) {
           <Bolas texto={celebracion.tipo === 'bingo' ? 'BINGO' : 'LÍNEA'} />
           <Parrafo>
             {celebracion.tipo === 'bingo'
-              ? `Lo habéis conseguido entre todos. La última casilla la marcó ${nombreDe(partida.bingo_por)}.`
-              : `La completó ${nombreDe(partida.linea_por)}. Ahora, a por el cartón entero.`}
+              ? `Lo habéis conseguido entre todos. La última casilla la ${quien(partida.bingo_por, 'marcó', 'marcaste')}.`
+              : `La ${quien(partida.linea_por, 'completó', 'completaste')}. Ahora, a por el cartón entero.`}
           </Parrafo>
           <Boton texto={celebracion.tipo === 'bingo' ? 'Ver el cartón' : 'Seguir jugando'} onPress={celebracion.cerrar} />
         </Dialogo>

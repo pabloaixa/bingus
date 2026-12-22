@@ -19,12 +19,3 @@ export async function invitar(grupo: string, codigo: string): Promise<'compartid
   }
   return 'compartido';
 }
-
-// Código de una invitación abierta antes de iniciar sesión.
-let pendiente: string | null = null;
-export const guardarInvitacion = (codigo: string) => void (pendiente = codigo);
-export function recogerInvitacion() {
-  const codigo = pendiente;
-  pendiente = null;
-  return codigo;
-}

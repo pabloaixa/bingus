@@ -15,7 +15,7 @@ const config: ExpoConfig = {
     adaptiveIcon: { foregroundImage: './assets/icono-adaptable.png', backgroundColor: '#1F1B4D' },
   },
   web: { output: 'single', favicon: './assets/icono.png' },
-  plugins: ['expo-router'],
+  plugins: ['expo-router', 'expo-status-bar'],
   // En GitHub Pages la web vive en /bingus; en local, en la raíz.
   experiments: { typedRoutes: true, baseUrl: process.env.RUTA_BASE ?? '' },
 };

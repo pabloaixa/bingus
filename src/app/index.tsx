@@ -1,11 +1,11 @@
-import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Boton, Campo, Dialogo, Pantalla, Parrafo, TextoError, Titulo, useAccion } from '@/componentes/basicos';
 import { Bolas } from '@/componentes/bolas';
+import { Entrar } from '@/componentes/entrar';
 import { crearGrupo, mensajeDe, misGrupos, type ResumenGrupo } from '@/lib/datos';
-import { guardarInvitacion, recogerInvitacion } from '@/lib/invitacion';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { color } from '@/lib/tema';
@@ -13,10 +13,7 @@ import { color } from '@/lib/tema';
 export default function Inicio() {
   const { sesion } = useSesion();
   const { codigo } = useLocalSearchParams<{ codigo?: string }>();
-  if (!sesion) {
-    if (codigo) guardarInvitacion(codigo);
-    return <Redirect href="/entrar" />;
-  }
+  if (!sesion) return <Entrar />;
   return <MisGrupos yo={sesion.user.id} codigo={codigo} />;
 }
 
@@ -29,11 +26,10 @@ function MisGrupos({ yo, codigo }: { yo: string; codigo?: string }) {
 
   useFocusEffect(
     useCallback(() => {
-      const invitacion = codigo ?? recogerInvitacion();
-      if (invitacion) {
+      if (codigo) {
         // Se quita de la dirección para que al volver atrás no se abra otra vez.
         router.setParams({ codigo: undefined });
-        router.push({ pathname: '/unirse', params: { codigo: invitacion } });
+        router.push({ pathname: '/unirse', params: { codigo } });
         return;
       }
       misGrupos().then(

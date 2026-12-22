@@ -15,7 +15,8 @@ const ERRORES: Record<string, string> = {
   over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
 };
 
-export default function Entrar() {
+/** Se muestra en la pantalla de inicio mientras no hay sesión, sin cambiar de dirección. */
+export function Entrar() {
   const [nueva, setNueva] = useState(false);
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
