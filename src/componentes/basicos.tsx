@@ -1,10 +1,18 @@
-import { Stack } from 'expo-router';
-import { createContext, use, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Stack, useFocusEffect } from 'expo-router';
 import {
-  ActivityIndicator,
-  Modal,
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import {
+  Animated,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,9 +27,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mensajeDe } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
-import { ANCHO_MAXIMO, color, fondo as fondos, letra } from '@/lib/tema';
+import { ANCHO_MAXIMO, color, COLORES, fondo as fondos, letra } from '@/lib/tema';
 
+import { Entra, muelle, Sacude, suave, Toque, useTono, useValor } from './animaciones';
+import { Flotante } from './flotante';
 import { Icono, type NombreIcono } from './iconos';
+
+export const RADIO_HOJA = 26;
 
 /** Dentro de una hoja o un diálogo el fondo es blanco, y los campos y botones cambian de tono. */
 const SobreBlanco = createContext(false);
@@ -39,9 +51,27 @@ function useMargenInferior(): DimensionValue {
   return Math.max(bottom, ZONA_MINIMA) + 16;
 }
 
+/** En la web nadie anima el cambio de pantalla: al volver a una que ya estaba, llega desde la izquierda. */
+function useRegreso() {
+  const v = useValor(1);
+  const nueva = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (!nueva.current && Platform.OS === 'web') {
+        v.setValue(0);
+        suave(v, 1, 320).start();
+      }
+      nueva.current = false;
+    }, [v]),
+  );
+  return { opacity: v, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-36, 0] }) }] };
+}
+
 type PropsPantalla = {
   children: ReactNode;
   fondo?: string;
+  /** El color del que se viene, si lo que había antes era otro. */
+  desde?: string;
   /** Se queda arriba, siempre a la vista, mientras lo demás se desliza. */
   fijo?: ReactNode;
   /** Los botones principales: quedan abajo, al alcance del pulgar, aunque haya poco contenido. */
@@ -49,39 +79,56 @@ type PropsPantalla = {
   ref?: Ref<ComponentRef<typeof ScrollView>>;
 };
 
-export function Pantalla({ children, fondo = fondos.jugando, fijo, pie, ref }: PropsPantalla) {
+export function Pantalla({ children, fondo = fondos.jugando, desde, fijo, pie, ref }: PropsPantalla) {
   const paddingBottom = useMargenInferior();
+  const backgroundColor = useTono(fondo, desde);
   return (
-    <View style={[e.lleno, { backgroundColor: fondo }]}>
-      <Stack.Screen options={{ headerStyle: { backgroundColor: fondo } }} />
-      {fijo ? <View style={e.fijo}>{fijo}</View> : null}
-      <ScrollView
-        ref={ref}
-        contentContainerStyle={[e.pantalla, { paddingBottom }]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        {children}
-        {pie ? <View style={e.pie}>{pie}</View> : null}
-      </ScrollView>
+    <View style={[e.lleno, e.recorte, { backgroundColor }]}>
+      <Stack.Screen options={{ headerStyle: { backgroundColor } }} />
+      <Animated.View style={[e.lleno, useRegreso()]}>
+        {fijo ? <View style={e.fijo}>{fijo}</View> : null}
+        <ScrollView
+          ref={ref}
+          contentContainerStyle={[e.pantalla, { paddingBottom }]}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          {children}
+          {pie ? (
+            <Entra orden={3} style={e.pie}>
+              {pie}
+            </Entra>
+          ) : null}
+        </ScrollView>
+      </Animated.View>
     </View>
   );
 }
 
 /** Una hoja blanca sobre el fondo de color. */
-export const Hoja = ({ children, estilo }: { children: ReactNode; estilo?: StyleProp<ViewStyle> }) => (
+type PropsHoja = { children: ReactNode; estilo?: StyleProp<ViewStyle>; orden?: number };
+
+export const Hoja = ({ children, estilo, orden = 2 }: PropsHoja) => (
   <SobreBlanco value={true}>
-    <View style={[e.hoja, estilo]}>{children}</View>
+    <Entra orden={orden} style={[e.hoja, estilo]}>
+      {children}
+    </Entra>
   </SobreBlanco>
 );
 
-export const Formulario = ({ children }: { children: ReactNode }) => <View style={e.formulario}>{children}</View>;
+export const Formulario = ({ children }: { children: ReactNode }) => (
+  <Entra orden={1} style={e.formulario}>
+    {children}
+  </Entra>
+);
 
 /** El título grande de una pantalla. */
-export const Portada = ({ children }: { children: ReactNode }) => (
-  <Text style={e.portada} role="heading">
-    {children}
-  </Text>
+export const Portada = ({ children }: { children: string }) => (
+  <Entra key={children}>
+    <Text style={e.portada} role="heading">
+      {children}
+    </Text>
+  </Entra>
 );
 
 export const Titulo = ({ children }: { children: ReactNode }) => (
@@ -90,22 +137,49 @@ export const Titulo = ({ children }: { children: ReactNode }) => (
   </Text>
 );
 
-export const Parrafo = ({ children, centrado = false }: { children: ReactNode; centrado?: boolean }) => (
-  <Text style={[e.parrafo, use(SobreBlanco) && e.parrafoSuave, centrado && e.centrado]}>{children}</Text>
-);
+export function Parrafo({ children, centrado = false }: { children: ReactNode; centrado?: boolean }) {
+  const sobreBlanco = use(SobreBlanco);
+  const texto = <Text style={[e.parrafo, sobreBlanco && e.parrafoSuave, centrado && e.centrado]}>{children}</Text>;
+  // Dentro de una hoja o un diálogo ya se mueve con él.
+  return sobreBlanco ? texto : <Entra orden={1}>{texto}</Entra>;
+}
 
 export const TextoError = ({ children }: { children: ReactNode }) =>
   children ? (
-    <Text style={e.error} role="alert">
-      {children}
-    </Text>
+    <Sacude golpe={1}>
+      <Text style={e.error} role="alert">
+        {children}
+      </Text>
+    </Sacude>
   ) : null;
 
+/** Tres bolas de bingo que botan por turnos. Si la espera es corta, no llegan a verse. */
 export const Cargando = () => (
-  <View style={[e.lleno, e.centro]}>
-    <ActivityIndicator color={color.tinta} size="large" accessibilityLabel={useTextos().cargando} />
+  <View style={[e.lleno, e.centro]} role="progressbar" aria-label={useTextos().cargando}>
+    <Entra orden={5} style={e.bolas}>
+      {[1, 2, 3].map((i) => (
+        <BolaCargando key={i} tono={COLORES[i]!} turno={i} />
+      ))}
+    </Entra>
   </View>
 );
+
+function BolaCargando({ tono, turno }: { tono: string; turno: number }) {
+  const v = useValor(0);
+  useEffect(() => {
+    const bote = Animated.loop(
+      Animated.sequence([
+        suave(v, 1, 260, turno * 110),
+        muelle(v, 0, { rebote: true }),
+        Animated.delay(330 - turno * 110),
+      ]),
+    );
+    bote.start();
+    return () => bote.stop();
+  }, [v, turno]);
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, -22] });
+  return <Animated.View style={[e.bolaCargando, { backgroundColor: tono, transform: [{ translateY }] }]} />;
+}
 
 type PropsBoton = {
   texto: string;
@@ -117,18 +191,12 @@ type PropsBoton = {
 export function Boton({ texto, onPress, tipo = 'principal', desactivado = false }: PropsBoton) {
   const sobreBlanco = use(SobreBlanco);
   return (
-    <Pressable
+    <Toque
       role="button"
       aria-disabled={desactivado}
       disabled={desactivado}
       onPress={onPress}
-      style={({ pressed }) => [
-        e.boton,
-        e[tipo],
-        tipo === 'secundario' && sobreBlanco && e.gris,
-        pressed && e.pulsado,
-        desactivado && e.desactivado,
-      ]}
+      style={[e.boton, e[tipo], tipo === 'secundario' && sobreBlanco && e.gris, desactivado && e.desactivado]}
     >
       <Text
         style={[
@@ -140,7 +208,7 @@ export function Boton({ texto, onPress, tipo = 'principal', desactivado = false 
       >
         {texto}
       </Text>
-    </Pressable>
+    </Toque>
   );
 }
 
@@ -162,47 +230,71 @@ export function Campo({ etiqueta, nota, ...props }: PropsCampo) {
   );
 }
 
-type PropsDialogo = { titulo: string; children?: ReactNode; onCerrar: () => void };
+type PropsDialogo = {
+  titulo: string;
+  children?: ReactNode;
+  /** Lo que se ve entre la pantalla oscurecida y el diálogo. */
+  detras?: ReactNode;
+  onCerrar: () => void;
+};
 
 /** Alert de React Native no funciona en la web, así que usamos un diálogo propio. */
-export function Dialogo({ titulo, children, onCerrar }: PropsDialogo) {
-  return (
-    <Modal transparent visible animationType="fade" onRequestClose={onCerrar}>
-      <View style={e.velo}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCerrar} aria-label={useTextos().cerrar} />
-        <SobreBlanco value={true}>
-          <View style={e.dialogo}>
-            <Titulo>{titulo}</Titulo>
-            {children}
-          </View>
-        </SobreBlanco>
-      </View>
-    </Modal>
-  );
-}
+export const Dialogo = ({ titulo, children, detras, onCerrar }: PropsDialogo) => (
+  <Flotante onCerrar={onCerrar}>
+    {(v) => (
+      <>
+        {detras}
+        <View style={e.centrar} pointerEvents="box-none">
+          <SobreBlanco value={true}>
+            <Animated.View
+              style={[
+                e.dialogo,
+                {
+                  opacity: v.interpolate({ inputRange: [0, 0.5], outputRange: [0, 1], extrapolate: 'clamp' }),
+                  transform: [
+                    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) },
+                    { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
+                  ],
+                },
+              ]}
+            >
+              <Titulo>{titulo}</Titulo>
+              {children}
+            </Animated.View>
+          </SobreBlanco>
+        </View>
+      </>
+    )}
+  </Flotante>
+);
 
 /** Una hoja que sale de abajo, con una lista de acciones. */
-export function HojaInferior({ titulo, children, onCerrar }: PropsDialogo) {
+export function HojaInferior({ titulo, children, onCerrar }: Omit<PropsDialogo, 'detras'>) {
   const paddingBottom = useMargenInferior();
   return (
-    <Modal
-      transparent
-      visible
-      statusBarTranslucent
-      navigationBarTranslucent
-      animationType="fade"
-      onRequestClose={onCerrar}
-    >
-      <View style={[e.velo, e.veloAbajo]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCerrar} aria-label={useTextos().cerrar} />
-        <SobreBlanco value={true}>
-          <View style={[e.inferior, { paddingBottom }]}>
-            <Titulo>{titulo}</Titulo>
-            {children}
-          </View>
-        </SobreBlanco>
-      </View>
-    </Modal>
+    <Flotante entera onCerrar={onCerrar}>
+      {(v) => (
+        <View style={[e.centrar, e.abajo]} pointerEvents="box-none">
+          <SobreBlanco value={true}>
+            <Animated.View
+              style={[
+                e.inferior,
+                { paddingBottom },
+                {
+                  transform: [
+                    // No se pasa de su sitio, para que no se vea un hueco debajo.
+                    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [440, 0], extrapolate: 'clamp' }) },
+                  ],
+                },
+              ]}
+            >
+              <Titulo>{titulo}</Titulo>
+              {children}
+            </Animated.View>
+          </SobreBlanco>
+        </View>
+      )}
+    </Flotante>
   );
 }
 
@@ -210,14 +302,10 @@ type PropsOpcion = { icono: NombreIcono; texto: string; peligro?: boolean; ultim
 
 /** Una acción de una lista, con su dibujo. */
 export const Opcion = ({ icono, texto, peligro = false, ultima = false, onPress }: PropsOpcion) => (
-  <Pressable
-    role="button"
-    onPress={onPress}
-    style={({ pressed }) => [e.opcion, !ultima && e.conRaya, pressed && e.pulsado]}
-  >
+  <Toque role="button" onPress={onPress} style={[e.opcion, !ultima && e.conRaya]}>
     <Icono nombre={icono} tono={peligro ? color.error : color.tinta} />
     <Text style={[e.textoOpcion, peligro && e.textoPeligro]}>{texto}</Text>
-  </Pressable>
+  </Toque>
 );
 
 /** Ejecuta acciones de una en una y guarda el mensaje si fallan. */
@@ -241,6 +329,9 @@ export function useAccion() {
 
 const e = StyleSheet.create({
   lleno: { flex: 1 },
+  recorte: { overflow: 'hidden' },
+  bolas: { flexDirection: 'row', gap: 8 },
+  bolaCargando: { width: 20, height: 20, borderRadius: 10 },
   centro: { alignItems: 'center', justifyContent: 'center' },
   pantalla: {
     flexGrow: 1,
@@ -251,7 +342,7 @@ const e = StyleSheet.create({
     paddingTop: 8,
     gap: 14,
   },
-  hoja: { backgroundColor: color.papel, borderRadius: 26, padding: 18, gap: 10 },
+  hoja: { backgroundColor: color.papel, borderRadius: RADIO_HOJA, padding: 18, gap: 10 },
   formulario: { gap: 20, marginTop: 12 },
   gris: { backgroundColor: color.gris },
   // El margen de dentro separa los botones de lo que haya encima cuando no sobra sitio.
@@ -279,7 +370,6 @@ const e = StyleSheet.create({
   enlace: { minHeight: 44 },
   peligro: { backgroundColor: color.error },
   enlacePeligro: { minHeight: 44 },
-  pulsado: { opacity: 0.7 },
   desactivado: { backgroundColor: 'rgba(12, 12, 12, 0.12)' },
   textoBoton: { color: color.papel, fontSize: 17, fontFamily: letra.semi, textAlign: 'center' },
   textoBotonClaro: { color: color.tinta },
@@ -300,14 +390,13 @@ const e = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  velo: {
+  centrar: {
     flex: 1,
-    backgroundColor: 'rgba(12, 12, 12, 0.5)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
   },
-  veloAbajo: { justifyContent: 'flex-end', padding: 0 },
+  abajo: { justifyContent: 'flex-end', padding: 0 },
   inferior: {
     width: '100%',
     maxWidth: ANCHO_MAXIMO,

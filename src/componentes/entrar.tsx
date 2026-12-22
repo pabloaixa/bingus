@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { Boton, Campo, Formulario, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
+import { Entra, Toque } from './animaciones';
 import { errorDeCuenta } from '@/lib/cuenta';
 import { nombreDeIdioma, useIdioma } from '@/lib/idioma';
 import { supabase } from '@/lib/supabase';
@@ -52,23 +53,25 @@ export function Entrar() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable role="button" aria-label={t.idioma} style={e.idioma} onPress={volverAElegir}>
+            <Toque role="button" aria-label={t.idioma} style={e.idioma} onPress={volverAElegir}>
               <Text style={e.textoIdioma}>{nombreDeIdioma(idioma)}</Text>
-            </Pressable>
+            </Toque>
           ),
         }}
       />
       <Portada>{nueva ? t.creaTuCuenta : t.entraEnTuCuenta}</Portada>
       <Formulario>
         {nueva ? (
-          <Campo
-            etiqueta={t.tuNombre}
-            nota={t.asiTeVeran}
-            value={nombre}
-            onChangeText={setNombre}
-            maxLength={30}
-            autoComplete="name"
-          />
+          <Entra>
+            <Campo
+              etiqueta={t.tuNombre}
+              nota={t.asiTeVeran}
+              value={nombre}
+              onChangeText={setNombre}
+              maxLength={30}
+              autoComplete="name"
+            />
+          </Entra>
         ) : null}
         <Campo
           etiqueta={t.correo}

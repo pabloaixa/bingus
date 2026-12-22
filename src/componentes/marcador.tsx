@@ -5,6 +5,7 @@ import type { Casilla, ConColor, Miembro } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
 import { color, COLORES, letra, SIN_JUGADOR } from '@/lib/tema';
 
+import { Entra, Salto } from './animaciones';
 import { Confeti } from './confeti';
 
 /** El color que eligió cada persona. Quien ya no está en el grupo se ve en gris. */
@@ -21,26 +22,27 @@ type PropsMarcador = {
 
 /** El número grande que encabeza una partida. */
 export const Marcador = ({ titulo, hechas, total, detalle, fiesta }: PropsMarcador) => (
-  <View style={e.marcador}>
+  <Entra style={e.marcador}>
     {fiesta ? <Confeti fondo={fiesta} /> : null}
     <Text style={e.titulo} role="heading">
       {titulo}
     </Text>
     <Numero hechas={hechas} total={total} />
     {detalle ? <Text style={e.detalle}>{detalle}</Text> : null}
-  </View>
+  </Entra>
 );
 
 type PropsNumero = { hechas: number; total: number };
 
 export const Numero = ({ hechas, total }: PropsNumero) => (
-  <Text style={e.numero}>
-    {hechas}
+  <View style={e.cuenta} accessible>
+    <Salto valor={hechas}>
+      <Text style={e.numero}>{hechas}</Text>
+    </Salto>
     <Text style={e.total}>
-      {' '}
       {useTextos().de} {total}
     </Text>
-  </Text>
+  </View>
 );
 
 const MUCHOS = 6;
@@ -70,7 +72,8 @@ const e = StyleSheet.create({
   marcador: { gap: 2 },
   titulo: { color: color.tinta, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, fontFamily: letra.negrita },
   numero: { color: color.tinta, fontSize: 60, lineHeight: 64, letterSpacing: -2, fontFamily: letra.negrita },
-  total: { fontSize: 25, letterSpacing: -0.5 },
+  cuenta: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
+  total: { color: color.tinta, fontSize: 25, letterSpacing: -0.5, fontFamily: letra.negrita },
   detalle: { color: color.tinta, fontSize: 17, lineHeight: 23, fontFamily: letra.semi },
   leyenda: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, paddingHorizontal: 6, paddingTop: 6 },
   jugador: { flexDirection: 'row', alignItems: 'center', gap: 7 },

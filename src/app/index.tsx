@@ -1,9 +1,11 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Entra, Sale, Toque } from '@/componentes/animaciones';
+import { Presencia } from '@/componentes/flotante';
 import { Avatar } from '@/componentes/avatar';
-import { Boton, Hoja, Opcion, Pantalla, Parrafo, Portada, TextoError } from '@/componentes/basicos';
+import { Boton, Hoja, Opcion, Pantalla, Parrafo, Portada, RADIO_HOJA, TextoError } from '@/componentes/basicos';
 import { DejarGrupo } from '@/componentes/dejar-grupo';
 import { ElegirIdioma } from '@/componentes/elegir-idioma';
 import { Entrar } from '@/componentes/entrar';
@@ -40,9 +42,9 @@ function Cuenta() {
     <Stack.Screen
       options={{
         headerRight: () => (
-          <Pressable role="button" aria-label={t.tuPerfil} style={e.cuenta} onPress={() => router.push('/perfil')}>
+          <Toque role="button" aria-label={t.tuPerfil} style={e.cuenta} onPress={() => router.push('/perfil')}>
             <Avatar nombre={nombre} foto={perfil?.foto} lado={36} />
-          </Pressable>
+          </Toque>
         ),
       }}
     />
@@ -60,6 +62,8 @@ function MisGrupos({ codigo }: { codigo?: string }) {
   const [errorLista, setErrorLista] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ grupo: GrupoConPartida; sitio: Sitio; tarjeta: ReactNode }>();
   const [dejando, setDejando] = useState<GrupoConPartida>();
+  /** El que se acaba de dejar, mientras se va de la lista. */
+  const [yendose, setYendose] = useState<string>();
 
   const leer = useCallback(
     () =>
@@ -88,6 +92,11 @@ function MisGrupos({ codigo }: { codigo?: string }) {
   const vacio = grupos?.length === 0;
   const jugando = grupos?.filter((g) => g.ultima?.estado === 'activa') ?? [];
   const otros = grupos?.filter((g) => g.ultima?.estado !== 'activa') ?? [];
+  const seFue = () => {
+    setGrupos((lista) => lista?.filter((g) => g.id !== yendose));
+    setYendose(undefined);
+    void leer();
+  };
   const menuDe = (grupo: GrupoConPartida, tarjeta: ReactNode) => (sitio: Sitio) => setMenu({ grupo, sitio, tarjeta });
 
   return (
@@ -103,66 +112,72 @@ function MisGrupos({ codigo }: { codigo?: string }) {
       <Portada>{vacio ? t.sinGrupos : t.tusGrupos}</Portada>
       <TextoError>{errorLista}</TextoError>
       {vacio ? <Parrafo>{t.sinGruposDetalle}</Parrafo> : null}
-      {jugando.map((g) => {
+      {jugando.map((g, i) => {
         const tarjeta = <EnJuego grupo={g} partida={g.ultima!} />;
         return (
-          <Pulsable key={g.id} grupo={g} onMantener={menuDe(g, tarjeta)}>
-            {tarjeta}
-          </Pulsable>
+          <Entra key={g.id} orden={1 + i}>
+            <Sale fuera={g.id === yendose} hueco={14} onFin={seFue}>
+              <Pulsable grupo={g} onMantener={menuDe(g, tarjeta)}>
+                {tarjeta}
+              </Pulsable>
+            </Sale>
+          </Entra>
         );
       })}
       {otros.length > 0 ? (
-        <Hoja estilo={e.lista}>
+        <Hoja estilo={e.lista} orden={1 + jugando.length}>
           {otros.map((g, i) => {
             const fila = <Fila grupo={g} tono={COLORES[(i + 1) % COLORES.length]!} />;
+            // La fila llega hasta los bordes de la hoja, para que al levantarla tenga su misma forma.
+            const forma = [e.enHoja, i === 0 ? e.primera : e.conRaya, i === otros.length - 1 && e.ultima];
             return (
-              <Pulsable
-                key={g.id}
-                grupo={g}
-                onMantener={menuDe(g, <View style={e.filaSuelta}>{fila}</View>)}
-                estilo={i > 0 && e.conRaya}
-              >
-                {fila}
-              </Pulsable>
+              <Sale key={g.id} fuera={g.id === yendose} onFin={seFue}>
+                <Pulsable grupo={g} onMantener={menuDe(g, <View style={forma}>{fila}</View>)} estilo={forma}>
+                  {fila}
+                </Pulsable>
+              </Sale>
             );
           })}
         </Hoja>
       ) : null}
 
-      {menu ? (
-        <MenuGrupo sitio={menu.sitio} tarjeta={menu.tarjeta} onCerrar={() => setMenu(undefined)}>
-          <Opcion
-            icono="gente"
-            texto={t.verMiembros}
-            onPress={() => {
-              setMenu(undefined);
-              router.push({ pathname: '/grupo/[id]/miembros', params: { id: menu.grupo.id } });
+      <Presencia>
+        {menu ? (
+          <MenuGrupo sitio={menu.sitio} tarjeta={menu.tarjeta} onCerrar={() => setMenu(undefined)}>
+            <Opcion
+              icono="gente"
+              texto={t.verMiembros}
+              onPress={() => {
+                setMenu(undefined);
+                router.push({ pathname: '/grupo/[id]/miembros', params: { id: menu.grupo.id } });
+              }}
+            />
+            <Opcion
+              icono={menu.grupo.administrador === yo ? 'papelera' : 'salir'}
+              texto={menu.grupo.administrador === yo ? t.eliminarGrupo : t.salirGrupo}
+              peligro
+              ultima
+              onPress={() => {
+                setMenu(undefined);
+                setDejando(menu.grupo);
+              }}
+            />
+          </MenuGrupo>
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {dejando ? (
+          <DejarGrupo
+            grupo={dejando}
+            soyAdmin={dejando.administrador === yo}
+            onCerrar={() => setDejando(undefined)}
+            onHecho={() => {
+              setYendose(dejando.id);
+              setDejando(undefined);
             }}
           />
-          <Opcion
-            icono={menu.grupo.administrador === yo ? 'papelera' : 'salir'}
-            texto={menu.grupo.administrador === yo ? t.eliminarGrupo : t.salirGrupo}
-            peligro
-            ultima
-            onPress={() => {
-              setMenu(undefined);
-              setDejando(menu.grupo);
-            }}
-          />
-        </MenuGrupo>
-      ) : null}
-      {dejando ? (
-        <DejarGrupo
-          grupo={dejando}
-          soyAdmin={dejando.administrador === yo}
-          onCerrar={() => setDejando(undefined)}
-          onHecho={() => {
-            setGrupos((lista) => lista?.filter((g) => g.id !== dejando.id));
-            setDejando(undefined);
-            void leer();
-          }}
-        />
-      ) : null}
+        ) : null}
+      </Presencia>
     </Pantalla>
   );
 }
@@ -180,18 +195,20 @@ function Pulsable({ grupo, onMantener, estilo, children }: PropsPulsable) {
   const vista = useRef<ComponentRef<typeof View>>(null);
   const mantener = () => medir(vista.current, onMantener);
   return (
-    <Pressable
-      ref={vista}
-      role="link"
-      style={({ pressed }) => [e.pulsable, estilo, pressed && e.pulsado]}
-      onPress={() => abrir(grupo.id)}
-      onLongPress={mantener}
-      delayLongPress={400}
-      accessibilityActions={[{ name: 'longpress', label: t.opcionesDe(grupo.nombre) }]}
-      onAccessibilityAction={mantener}
-    >
-      {children}
-    </Pressable>
+    // Se mide lo de fuera, que no cambia de tamaño al hundirse.
+    <View ref={vista} style={[e.pulsable, estilo]}>
+      <Toque
+        role="link"
+        hundir={0.97}
+        onPress={() => abrir(grupo.id)}
+        onLongPress={mantener}
+        delayLongPress={400}
+        accessibilityActions={[{ name: 'longpress', label: t.opcionesDe(grupo.nombre) }]}
+        onAccessibilityAction={mantener}
+      >
+        {children}
+      </Toque>
+    </View>
   );
 }
 
@@ -234,16 +251,17 @@ const e = StyleSheet.create({
   cuenta: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   // Sin esto, al mantener pulsado en la web se selecciona el texto.
   pulsable: { userSelect: 'none' } as ViewStyle,
-  pulsado: { opacity: 0.7 },
   textos: { flex: 1, minWidth: 0 },
-  enJuego: { gap: 8, padding: 18, borderRadius: 26, backgroundColor: color.papel },
+  enJuego: { gap: 8, padding: 18, borderRadius: RADIO_HOJA, backgroundColor: color.papel },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   progreso: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   nombreEnJuego: { color: color.tinta, fontSize: 19, lineHeight: 24, fontFamily: letra.negrita },
   titulo: { color: color.tinta, fontSize: 16, lineHeight: 21, fontFamily: letra.media },
-  lista: { paddingVertical: 4, gap: 0 },
+  lista: { padding: 0, gap: 0 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76 },
-  filaSuelta: { backgroundColor: color.papel, borderRadius: 26, marginHorizontal: -18, paddingHorizontal: 18 },
+  enHoja: { backgroundColor: color.papel, paddingHorizontal: 18 },
+  primera: { paddingTop: 4, borderTopLeftRadius: RADIO_HOJA, borderTopRightRadius: RADIO_HOJA },
+  ultima: { paddingBottom: 4, borderBottomLeftRadius: RADIO_HOJA, borderBottomRightRadius: RADIO_HOJA },
   conRaya: { borderTopWidth: 1, borderTopColor: color.raya },
   nombre: { color: color.tinta, fontSize: 18, lineHeight: 23, fontFamily: letra.semi },
   nota: { color: color.suave, fontSize: 15, lineHeight: 20, fontFamily: letra.media },

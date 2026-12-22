@@ -1,7 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Entra, Toque } from '@/componentes/animaciones';
+import { Presencia } from '@/componentes/flotante';
 import { Avatar, AvatarEditable } from '@/componentes/avatar';
 import { Boton, Cargando, Hoja, Pantalla, TextoError, Titulo, useAccion } from '@/componentes/basicos';
 import { Codigo } from '@/componentes/codigo';
@@ -70,27 +72,29 @@ export default function PantallaMiembros() {
       {soyAdmin ? (
         <AvatarEditable {...foto} titulo={t.fotoDelGrupo} onCambiar={cambiarFoto} />
       ) : (
-        <View style={e.centro}>
+        <Entra modo="saltar" style={e.centro}>
           <Avatar {...foto} />
-        </View>
+        </Entra>
       )}
-      <Text style={e.grupo} role="heading">
-        {grupo.nombre}
-      </Text>
+      <Entra orden={1}>
+        <Text style={e.grupo} role="heading">
+          {grupo.nombre}
+        </Text>
+      </Entra>
       <TextoError>{error ?? accion.error}</TextoError>
       <Hoja estilo={e.lista}>
         <View style={e.cabecera}>
           <Titulo>{t.miembros(grupo.miembros.length)}</Titulo>
-          <Pressable
+          <Toque
             role="button"
-            style={({ pressed }) => [e.cambiar, pressed && e.pulsado]}
+            style={e.cambiar}
             onPress={() => router.push({ pathname: '/grupo/[id]/color', params: { id, cambiar: '1' } })}
           >
             <Text style={e.textoCambiar}>{t.cambiarColor}</Text>
-          </Pressable>
+          </Toque>
         </View>
         {grupo.miembros.map((m, i) => (
-          <View key={m.id} style={[e.fila, i > 0 && e.conRaya]}>
+          <Entra key={m.id} orden={3 + i} style={[e.fila, i > 0 && e.conRaya]}>
             <Avatar
               nombre={m.nombre}
               foto={m.foto}
@@ -102,20 +106,22 @@ export default function PantallaMiembros() {
               <Text style={e.nombre}>{m.nombre}</Text>
               <Text style={e.nota}>{detalle(m)}</Text>
             </View>
-          </View>
+          </Entra>
         ))}
       </Hoja>
-      <Hoja estilo={e.codigo}>
+      <Hoja estilo={e.codigo} orden={3}>
         <Codigo codigo={grupo.codigo} />
       </Hoja>
-      {dejando ? (
-        <DejarGrupo
-          grupo={grupo}
-          soyAdmin={soyAdmin}
-          onCerrar={() => setDejando(false)}
-          onHecho={() => router.dismissTo('/')}
-        />
-      ) : null}
+      <Presencia>
+        {dejando ? (
+          <DejarGrupo
+            grupo={grupo}
+            soyAdmin={soyAdmin}
+            onCerrar={() => setDejando(false)}
+            onHecho={() => router.dismissTo('/')}
+          />
+        ) : null}
+      </Presencia>
     </Pantalla>
   );
 }
@@ -145,6 +151,5 @@ const e = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: color.gris,
   },
-  pulsado: { opacity: 0.7 },
   textoCambiar: { color: color.tinta, fontSize: 14, fontFamily: letra.semi },
 });

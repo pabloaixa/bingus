@@ -1,6 +1,6 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import {
   Boton,
@@ -15,11 +15,13 @@ import {
   Titulo,
   useAccion,
 } from '@/componentes/basicos';
+import { Entra, Toque } from '@/componentes/animaciones';
+import { Presencia } from '@/componentes/flotante';
 import { Pila } from '@/componentes/avatar';
 import { Bolas } from '@/componentes/bolas';
 import { Carton, CartonPreparar, HOJA_CARTON } from '@/componentes/carton';
 import { Codigo } from '@/componentes/codigo';
-import { Confeti } from '@/componentes/confeti';
+import { Confeti, Lluvia } from '@/componentes/confeti';
 import { Leyenda, Marcador } from '@/componentes/marcador';
 import {
   cerrarPartida,
@@ -94,6 +96,7 @@ function Contenido({ grupo, error, recargar }: Props) {
   return (
     <Pantalla
       fondo={tono}
+      desde={fondo.jugando}
       pie={
         // Sin ninguna partida cabe todo, y los botones van juntos abajo.
         ultima ? undefined : (
@@ -110,14 +113,14 @@ function Contenido({ grupo, error, recargar }: Props) {
         options={{
           title: grupo.nombre,
           headerRight: () => (
-            <Pressable
+            <Toque
               role="button"
               aria-label={t.verMiembros}
-              style={({ pressed }) => [e.caras, pressed && e.pulsada]}
+              style={e.caras}
               onPress={() => router.push({ pathname: '/grupo/[id]/miembros', params: { id: grupo.id } })}
             >
               <Pila miembros={grupo.miembros} />
-            </Pressable>
+            </Toque>
           ),
         }}
       />
@@ -179,20 +182,21 @@ function Contenido({ grupo, error, recargar }: Props) {
       ) : null}
 
       {grupo.terminadas.length > 0 ? (
-        <Hoja>
+        <Hoja orden={3}>
           <Titulo>{t.partidasTerminadas}</Titulo>
           {grupo.terminadas.map((p) => (
-            <Pressable
+            <Toque
               key={p.id}
               role="link"
-              style={({ pressed }) => [e.terminada, pressed && e.pulsada]}
+              hundir={0.98}
+              style={e.terminada}
               onPress={() => router.push({ pathname: '/partida/[id]', params: { id: p.id } })}
             >
               <Text style={e.nombrePartida}>{p.titulo}</Text>
               <Text style={e.nota}>
                 {resultado(p)} · {fechaCorta(p.terminada_en)}
               </Text>
-            </Pressable>
+            </Toque>
           ))}
         </Hoja>
       ) : null}
@@ -300,9 +304,9 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
       </Hoja>
       <TextoError>{fallo}</TextoError>
       {activa && reciente ? (
-        <View style={e.aviso}>
+        <Entra key={reciente.posicion} style={e.aviso}>
           <Text style={e.textoAviso}>{t.ultimaMarca(quien(reciente.marcada_por), reciente.texto)}</Text>
-        </View>
+        </Entra>
       ) : null}
       {soyAdmin && activa ? (
         <View style={e.acciones}>
@@ -315,55 +319,70 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
         </View>
       ) : null}
 
-      {activa && abierta?.tipo === 'marcada' ? (
-        <Dialogo titulo={abierta.casilla.texto} onCerrar={cerrarDialogo}>
-          <Parrafo>{t.marcadaPor(quien(abierta.casilla.marcada_por))}</Parrafo>
-          <Boton texto={t.dejarMarcada} onPress={cerrarDialogo} />
-          <Boton texto={t.quitarMarca} tipo="secundario" onPress={() => void marcar(abierta.casilla.posicion, false)} />
-        </Dialogo>
-      ) : null}
-      {activa && abierta?.tipo === 'ultima' ? (
-        <Dialogo titulo={t.ultimaCasilla} onCerrar={cerrarDialogo}>
-          <Parrafo>{t.ultimaCasillaDetalle(abierta.casilla.texto)}</Parrafo>
-          <Boton texto={t.cantarBingo} onPress={() => void marcar(abierta.casilla.posicion, true)} />
-          <Boton texto={t.todaviaNo} tipo="enlace" onPress={cerrarDialogo} />
-        </Dialogo>
-      ) : null}
-      {activa && abierta?.tipo === 'texto' ? (
-        <Dialogo titulo={t.corregirFrase} onCerrar={cerrarDialogo}>
-          <Campo etiqueta={t.frase} value={texto} onChangeText={setTexto} maxLength={60} autoFocus />
-          <TextoError>{accion.error}</TextoError>
-          <Boton
-            texto={t.guardarFrase}
-            onPress={() => void guardarTexto(abierta.casilla)}
-            desactivado={accion.ocupado || !texto.trim()}
-          />
-          <Boton texto={t.cancelar} tipo="enlace" onPress={cerrarDialogo} />
-        </Dialogo>
-      ) : null}
-      {activa && cerrando ? (
-        <Dialogo titulo={t.cerrarPartidaTitulo} onCerrar={() => setCerrando(false)}>
-          <Parrafo>{t.cerrarPartidaDetalle}</Parrafo>
-          <TextoError>{accion.error}</TextoError>
-          <Boton texto={t.cerrarPartida} onPress={() => void cerrar()} desactivado={accion.ocupado} />
-          <Boton texto={t.seguirJugando} tipo="enlace" onPress={() => setCerrando(false)} />
-        </Dialogo>
-      ) : null}
-      {celebracion.tipo ? (
-        <Dialogo
-          titulo={celebracion.tipo === 'bingo' ? t.cartonCompleto : t.primeraLinea}
-          onCerrar={celebracion.cerrar}
-        >
-          <Confeti />
-          <Bolas texto={celebracion.tipo === 'bingo' ? t.bolasBingo : t.bolasLinea} />
-          <Parrafo>
-            {celebracion.tipo === 'bingo'
-              ? t.bingoDetalle(quien(partida.bingo_por))
-              : t.lineaDetalle(quien(partida.linea_por))}
-          </Parrafo>
-          <Boton texto={celebracion.tipo === 'bingo' ? t.verCarton : t.seguirJugando} onPress={celebracion.cerrar} />
-        </Dialogo>
-      ) : null}
+      <Presencia>
+        {activa && abierta?.tipo === 'marcada' ? (
+          <Dialogo titulo={abierta.casilla.texto} onCerrar={cerrarDialogo}>
+            <Parrafo>{t.marcadaPor(quien(abierta.casilla.marcada_por))}</Parrafo>
+            <Boton texto={t.dejarMarcada} onPress={cerrarDialogo} />
+            <Boton
+              texto={t.quitarMarca}
+              tipo="secundario"
+              onPress={() => void marcar(abierta.casilla.posicion, false)}
+            />
+          </Dialogo>
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {activa && abierta?.tipo === 'ultima' ? (
+          <Dialogo titulo={t.ultimaCasilla} onCerrar={cerrarDialogo}>
+            <Parrafo>{t.ultimaCasillaDetalle(abierta.casilla.texto)}</Parrafo>
+            <Boton texto={t.cantarBingo} onPress={() => void marcar(abierta.casilla.posicion, true)} />
+            <Boton texto={t.todaviaNo} tipo="enlace" onPress={cerrarDialogo} />
+          </Dialogo>
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {activa && abierta?.tipo === 'texto' ? (
+          <Dialogo titulo={t.corregirFrase} onCerrar={cerrarDialogo}>
+            <Campo etiqueta={t.frase} value={texto} onChangeText={setTexto} maxLength={60} autoFocus />
+            <TextoError>{accion.error}</TextoError>
+            <Boton
+              texto={t.guardarFrase}
+              onPress={() => void guardarTexto(abierta.casilla)}
+              desactivado={accion.ocupado || !texto.trim()}
+            />
+            <Boton texto={t.cancelar} tipo="enlace" onPress={cerrarDialogo} />
+          </Dialogo>
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {activa && cerrando ? (
+          <Dialogo titulo={t.cerrarPartidaTitulo} onCerrar={() => setCerrando(false)}>
+            <Parrafo>{t.cerrarPartidaDetalle}</Parrafo>
+            <TextoError>{accion.error}</TextoError>
+            <Boton texto={t.cerrarPartida} onPress={() => void cerrar()} desactivado={accion.ocupado} />
+            <Boton texto={t.seguirJugando} tipo="enlace" onPress={() => setCerrando(false)} />
+          </Dialogo>
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {celebracion.tipo ? (
+          <Dialogo
+            titulo={celebracion.tipo === 'bingo' ? t.cartonCompleto : t.primeraLinea}
+            onCerrar={celebracion.cerrar}
+            detras={<Lluvia cuantos={celebracion.tipo === 'bingo' ? 80 : 32} />}
+          >
+            <Confeti />
+            <Bolas texto={celebracion.tipo === 'bingo' ? t.bolasBingo : t.bolasLinea} />
+            <Parrafo>
+              {celebracion.tipo === 'bingo'
+                ? t.bingoDetalle(quien(partida.bingo_por))
+                : t.lineaDetalle(quien(partida.linea_por))}
+            </Parrafo>
+            <Boton texto={celebracion.tipo === 'bingo' ? t.verCarton : t.seguirJugando} onPress={celebracion.cerrar} />
+          </Dialogo>
+        ) : null}
+      </Presencia>
     </View>
   );
 }
@@ -372,10 +391,16 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
 function useCelebracion({ linea_en, final }: PartidaConCasillas) {
   const [tipo, setTipo] = useState<'linea' | 'bingo' | null>(null);
   const antes = useRef({ linea_en, final });
+  const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(reloj.current), []);
   useEffect(() => {
-    if (final && !antes.current.final) setTipo(final === 'bingo' ? 'bingo' : null);
-    else if (linea_en && !antes.current.linea_en) setTipo('linea');
+    const cambio = (final && !antes.current.final) || (linea_en && !antes.current.linea_en);
     antes.current = { linea_en, final };
+    if (!cambio) return;
+    clearTimeout(reloj.current);
+    if (final && final !== 'bingo') setTipo(null);
+    // Antes de tapar el cartón, deja ver cómo se llena.
+    else reloj.current = setTimeout(() => setTipo(final ? 'bingo' : 'linea'), 1000);
   }, [linea_en, final]);
   return { tipo, cerrar: () => setTipo(null) };
 }
@@ -387,7 +412,6 @@ const e = StyleSheet.create({
   textoAviso: { color: color.tinta, fontSize: 15, lineHeight: 20, fontFamily: letra.semi },
   caras: { minWidth: 44, minHeight: 44, marginRight: 12, alignItems: 'center', justifyContent: 'center' },
   terminada: { minHeight: 64, justifyContent: 'center', borderTopWidth: 1, borderTopColor: color.raya },
-  pulsada: { opacity: 0.7 },
   nombrePartida: { color: color.tinta, fontSize: 17, lineHeight: 22, fontFamily: letra.semi },
   nota: { color: color.suave, fontSize: 15, lineHeight: 20, fontFamily: letra.media },
 });

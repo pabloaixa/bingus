@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View, type ScrollView, type TextInput } from 'react-native';
 
+import { Presencia } from '@/componentes/flotante';
 import { Boton, Campo, Cargando, Dialogo, Hoja, Pantalla, Parrafo, TextoError, useAccion } from '@/componentes/basicos';
 import { CartonPreparar, HOJA_CARTON } from '@/componentes/carton';
 import { Marcador } from '@/componentes/marcador';
@@ -165,21 +166,25 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
         desactivado={!listo}
       />
 
-      {confirmando === 'empezar' ? (
-        <Dialogo titulo={t.empezarTitulo} onCerrar={() => setConfirmando(null)}>
-          <Parrafo>{t.empezarDetalle}</Parrafo>
-          <TextoError>{error}</TextoError>
-          <Boton texto={t.empezarBingo} onPress={() => void empezar()} desactivado={ocupado} />
-          <Boton texto={t.seguirEditando} tipo="enlace" onPress={() => setConfirmando(null)} />
-        </Dialogo>
-      ) : null}
-      {confirmando === 'quitar' ? (
-        <Dialogo titulo={t.quitarFilaTitulo} onCerrar={() => setConfirmando(null)}>
-          <Parrafo>{t.quitarFilaDetalle}</Parrafo>
-          <Boton texto={t.quitarLaFila} onPress={quitarFila} />
-          <Boton texto={t.cancelar} tipo="enlace" onPress={() => setConfirmando(null)} />
-        </Dialogo>
-      ) : null}
+      <Presencia>
+        {confirmando === 'empezar' ? (
+          <Dialogo titulo={t.empezarTitulo} onCerrar={() => setConfirmando(null)}>
+            <Parrafo>{t.empezarDetalle}</Parrafo>
+            <TextoError>{error}</TextoError>
+            <Boton texto={t.empezarBingo} onPress={() => void empezar()} desactivado={ocupado} />
+            <Boton texto={t.seguirEditando} tipo="enlace" onPress={() => setConfirmando(null)} />
+          </Dialogo>
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {confirmando === 'quitar' ? (
+          <Dialogo titulo={t.quitarFilaTitulo} onCerrar={() => setConfirmando(null)}>
+            <Parrafo>{t.quitarFilaDetalle}</Parrafo>
+            <Boton texto={t.quitarLaFila} onPress={quitarFila} />
+            <Boton texto={t.cancelar} tipo="enlace" onPress={() => setConfirmando(null)} />
+          </Dialogo>
+        ) : null}
+      </Presencia>
     </Pantalla>
   );
 }
