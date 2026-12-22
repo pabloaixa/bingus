@@ -1,0 +1,121 @@
+-- Juega partidas completas y comprueba reglas y permisos. Falla al primer error.
+\set ON_ERROR_STOP on
+create schema prueba;
+grant usage on schema prueba to authenticated, anon;
+
+create function prueba.soy(p text) returns void language sql as
+  $$ select set_config('prueba.usuario', p, false) $$;
+create function prueba.falla(p_sql text, p_esperado text) returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    if sqlerrm not like '%' || p_esperado || '%' then
+      raise exception 'Error inesperado en [%]: %', p_sql, sqlerrm;
+    end if;
+    return;
+  end;
+  raise exception 'Debía fallar: %', p_sql;
+end $$;
+create function prueba.ok(p boolean, p_que text) returns void language plpgsql as
+  $$ begin if p is not true then raise exception 'No se cumple: %', p_que; end if; end $$;
+
+\set ana '''00000000-0000-4000-8000-000000000001'''
+\set luis '''00000000-0000-4000-8000-000000000002'''
+\set eva '''00000000-0000-4000-8000-000000000003'''
+insert into auth.users values (:ana, '{"nombre":"Ana"}'), (:luis, '{"nombre":"  Luis "}'), (:eva, '{}');
+select prueba.ok((select array_agg(nombre order by id) = '{Ana,Luis,Jugador}' from public.perfiles), 'perfiles creados');
+
+set role authenticated;
+
+-- Grupo e invitación
+select prueba.soy(:ana);
+select public.crear_grupo(' Cena ') as g \gset
+select codigo as c from public.grupos \gset
+select prueba.ok(:'c' ~ '^[A-HJKMNP-Z2-9]{8}$', 'formato del código');
+select prueba.soy(:luis);
+select prueba.ok((select count(*) = 0 from public.grupos), 'un extraño no ve el grupo');
+select prueba.ok((select count(*) = 1 from public.perfiles), 'un extraño solo ve su perfil');
+select prueba.falla($$ select public.unirse_a_grupo('NADA') $$, 'ningún grupo');
+select public.unirse_a_grupo(lower(left(:'c', 4)) || '-' || right(:'c', 4));
+select public.unirse_a_grupo(:'c');
+select prueba.ok((select count(*) = 2 from public.miembros), 'unirse dos veces no duplica');
+
+-- Borrador
+select prueba.falla(format($$ select public.crear_partida(%L, 'X', array_fill('a'::text, '{16}')) $$, :'g'), 'Solo el administrador');
+select prueba.soy(:ana);
+select public.crear_partida(:'g', 'Navidad', array_fill(''::text, '{16}')) as p \gset
+select prueba.falla(format($$ select public.crear_partida(%L, 'X', array_fill('a'::text, '{16}')) $$, :'g'), 'sin terminar');
+select prueba.falla(format($$ select public.empezar_partida(%L) $$, :'p'), 'Faltan frases');
+select prueba.falla(format($$ select public.guardar_borrador(%L, 'X', '{a,b}') $$, :'p'), '16 casillas');
+select prueba.falla(format($$ select public.guardar_borrador(%L, 'X', array_fill(repeat('a', 61), '{16}')) $$, :'p'), '60 caracteres');
+select public.guardar_borrador(:'p', 'Navidad', (select array_agg('Frase ' || n) from generate_series(1, 16) n));
+select prueba.falla(format($$ select public.marcar_casilla(%L, 0, true) $$, :'p'), 'todavía no ha empezado');
+select prueba.soy(:luis);
+select prueba.ok((select count(*) = 0 from public.partidas), 'un jugador no ve el borrador');
+select prueba.ok((select count(*) = 0 from public.casillas), 'ni sus frases');
+select prueba.falla(format($$ select public.empezar_partida(%L) $$, :'p'), 'Solo el administrador');
+select prueba.soy(:ana);
+select public.empezar_partida(:'p');
+
+-- Juego: marca cualquiera y la marca es de todos
+select prueba.soy(:luis);
+select prueba.ok((select count(*) = 16 from public.casillas), 'el jugador ve el cartón');
+select prueba.falla(format($$ select public.corregir_frase(%L, 0, 'x') $$, :'p'), 'Solo el administrador');
+select prueba.falla(format($$ select public.cerrar_partida(%L) $$, :'p'), 'Solo el administrador');
+select public.marcar_casilla(:'p', 0, true);
+select prueba.soy(:ana);
+select public.marcar_casilla(:'p', 0, true);
+select prueba.ok((select marcada_por = :luis from public.casillas where posicion = 0), 'cuenta quien marcó primero');
+select public.corregir_frase(:'p', 0, ' Corregida ');
+select prueba.ok((select texto = 'Corregida' and marcada_en is not null from public.casillas where posicion = 0), 'corregir conserva la marca');
+select public.marcar_casilla(:'p', n, true) from unnest('{5,10}'::int[]) n;
+select prueba.ok((select linea_en is null from public.partidas), 'tres no son línea');
+select public.marcar_casilla(:'p', 15, true);
+select prueba.ok((select linea_en is not null and linea_por = :ana and estado = 'activa' from public.partidas), 'diagonal');
+select public.marcar_casilla(:'p', 15, false);
+select prueba.ok((select linea_en is null and linea_por is null from public.partidas), 'desmarcar deshace la línea');
+select public.marcar_casilla(:'p', n, true) from unnest('{3,6,9}'::int[]) n;
+select prueba.ok((select linea_en is null from public.partidas), 'antidiagonal incompleta');
+select public.marcar_casilla(:'p', 12, true);
+select prueba.ok((select linea_en is not null from public.partidas), 'antidiagonal');
+select prueba.soy(:luis);
+select public.marcar_casilla(:'p', n, true) from generate_series(0, 15) n where n <> 15;
+select prueba.ok((select estado = 'activa' from public.partidas), '15 no es bingo');
+select public.marcar_casilla(:'p', 15, true);
+select prueba.ok((select estado = 'terminada' and final = 'bingo' and bingo_por = :luis and terminada_en is not null from public.partidas), 'bingo');
+select prueba.falla(format($$ select public.marcar_casilla(%L, 0, false) $$, :'p'), 'ya ha terminado');
+
+-- Segunda partida: filas, columnas y cierre
+select prueba.soy(:ana);
+select public.crear_partida(:'g', 'Otra', array_fill('a'::text, '{16}')) as q \gset
+select public.empezar_partida(:'q');
+create temp table lineas as
+  select array_agg(n) l from generate_series(0, 15) n group by n / 4
+  union all select array_agg(n) from generate_series(0, 15) n group by n % 4;
+do $$
+declare r record; q uuid := (select id from public.partidas where estado = 'activa');
+begin
+  for r in select l from lineas loop
+    perform public.marcar_casilla(q, x, true) from unnest(r.l) x;
+    perform prueba.ok((select linea_en is not null from public.partidas where id = q), 'línea ' || r.l::text);
+    perform public.marcar_casilla(q, x, false) from unnest(r.l) x;
+    perform prueba.ok((select linea_en is null from public.partidas where id = q), 'sin línea ' || r.l::text);
+  end loop;
+end $$;
+select public.cerrar_partida(:'q');
+select prueba.ok((select count(*) = 2 from public.partidas where estado = 'terminada'), 'historial');
+
+-- Extraños y escrituras directas
+select prueba.soy(:eva);
+select prueba.ok((select count(*) = 0 from public.partidas), 'extraña sin partidas');
+select prueba.falla(format($$ select public.marcar_casilla(%L, 0, true) $$, :'q'), 'No encontramos');
+select prueba.soy(:ana);
+select prueba.falla($$ update public.casillas set texto = 'x' $$, 'permission denied');
+select prueba.falla($$ insert into public.miembros select id, administrador from public.grupos $$, 'permission denied');
+select prueba.falla($$ select privado.guardar_frases(gen_random_uuid(), '{}') $$, 'permission denied');
+reset role;
+set role anon;
+select prueba.falla($$ select * from public.grupos $$, 'permission denied');
+select prueba.falla($$ select public.crear_grupo('x') $$, 'permission denied');
+\echo TODO CORRECTO

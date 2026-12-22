@@ -1,0 +1,27 @@
+name: Publicar web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: web, cancel-in-progress: true }
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.web.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx expo export -p web
+        env: { RUTA_BASE: /bingus }
+      # GitHub Pages sirve 404.html en las direcciones interiores (/bingus/grupo/…).
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: dist }
+      - id: web
+        uses: actions/deploy-pages@v4
