@@ -1,13 +1,14 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Entra, Sacude, Salto, Toque } from '@/componentes/animaciones';
 import { Boton, Cargando, Hoja, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
 import { Candado, Icono } from '@/componentes/iconos';
 import { elegirColor, mensajeDe, type Grupo } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
 import { useSesion } from '@/lib/sesion';
-import { color, COLORES, COLORES_EN_ORDEN, letra, oscurecer } from '@/lib/tema';
+import { color, COLORES, COLORES_EN_ORDEN, fondo, letra, oscurecer } from '@/lib/tema';
 import { useGrupo } from '@/lib/usar-grupo';
 
 /** Se pasa por aquí antes de entrar en un grupo. Con `cambiar`, para elegir otro color más tarde. */
@@ -40,6 +41,7 @@ function Elegir({ grupo, yo, mio, recargar }: Props) {
   const duenoDe = (c: number) => grupo.miembros.find((m) => m.color === c && m.id !== yo);
   const [tocado, setTocado] = useState<number | null>(mio);
   const [bloqueado, setBloqueado] = useState<number | null>(null);
+  const [golpes, setGolpes] = useState(0);
 
   // Si alguien se queda antes el color tocado, se pasa al primero que siga libre y se avisa.
   const perdido = tocado !== null && duenoDe(tocado) ? tocado : null;
@@ -67,45 +69,53 @@ function Elegir({ grupo, yo, mio, recargar }: Props) {
   return (
     <Pantalla
       fondo={elegido === null ? undefined : COLORES[elegido]}
+      desde={fondo.jugando}
       pie={<Boton texto={t.quedarmeColor} onPress={confirmar} desactivado={ocupado || elegido === null} />}
     >
       <Stack.Screen options={{ title: grupo.nombre }} />
       <Portada>{t.eligeColor}</Portada>
       <Parrafo>{t.eligeColorDetalle}</Parrafo>
       <Hoja estilo={e.colores}>
-        {COLORES_EN_ORDEN.map((c) => {
+        {COLORES_EN_ORDEN.map((c, i) => {
           const otro = duenoDe(c);
           const tono = COLORES[c]!;
           return (
-            <Pressable
-              key={c}
-              role="radio"
-              aria-checked={c === elegido}
-              aria-label={otro ? `${t.colores[c]}. ${t.colorOcupado(otro.nombre)}` : t.colores[c]}
-              onPress={() => {
-                setBloqueado(otro ? c : null);
-                if (!otro) setTocado(c);
-              }}
-              style={({ pressed }) => [e.color, pressed && e.pulsado]}
-            >
-              <View style={[e.aro, c === elegido && e.elegido]}>
-                <View style={[e.circulo, { backgroundColor: otro ? oscurecer(tono) : tono }]}>
-                  {otro ? <Candado tono={tono} /> : null}
-                  {c === elegido ? <Icono nombre="hecho" lado={32} grosor={3} /> : null}
-                </View>
-              </View>
-              <Text style={[e.nombre, otro && e.nombreOtro]} numberOfLines={1}>
-                {otro?.nombre ?? (c === elegido ? t.tu : '')}
-              </Text>
-            </Pressable>
+            <Entra key={c} modo="saltar" orden={2 + i * 0.6} style={e.color}>
+              <Toque
+                hundir={0.88}
+                role="radio"
+                aria-checked={c === elegido}
+                aria-label={otro ? `${t.colores[c]}. ${t.colorOcupado(otro.nombre)}` : t.colores[c]}
+                onPress={() => {
+                  setBloqueado(otro ? c : null);
+                  setGolpes((n) => n + 1);
+                  if (!otro) setTocado(c);
+                }}
+                style={e.tocable}
+              >
+                <Salto valor={c === elegido} style={[e.aro, c === elegido && e.elegido]}>
+                  <View style={[e.circulo, { backgroundColor: otro ? oscurecer(tono) : tono }]}>
+                    {otro ? (
+                      <Sacude golpe={bloqueado === c ? golpes : 0}>
+                        <Candado tono={tono} />
+                      </Sacude>
+                    ) : null}
+                    {c === elegido ? <Icono nombre="hecho" lado={32} grosor={3} /> : null}
+                  </View>
+                </Salto>
+                <Text style={[e.nombre, otro && e.nombreOtro]} numberOfLines={1}>
+                  {otro?.nombre ?? (c === elegido ? t.tu : '')}
+                </Text>
+              </Toque>
+            </Entra>
           );
         })}
       </Hoja>
       {dueno ? (
-        <View style={e.aviso} role="status">
+        <Entra key={avisar} modo="saltar" style={e.aviso}>
           <Candado tono={COLORES[avisar!]!} lado={26} />
           <Text style={e.textoAviso}>{t.colorOcupado(dueno.nombre)}</Text>
-        </View>
+        </Entra>
       ) : null}
       <TextoError>{error}</TextoError>
     </Pantalla>
@@ -114,8 +124,8 @@ function Elegir({ grupo, yo, mio, recargar }: Props) {
 
 const e = StyleSheet.create({
   colores: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, paddingHorizontal: 8, paddingBottom: 10, gap: 0 },
-  color: { width: '25%', alignItems: 'center', gap: 3, marginBottom: 6 },
-  pulsado: { opacity: 0.7 },
+  color: { width: '25%', marginBottom: 6 },
+  tocable: { alignItems: 'center', gap: 3 },
   aro: { padding: 4, borderRadius: 38, borderWidth: 3, borderColor: 'transparent' },
   elegido: { borderColor: color.tinta },
   circulo: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },

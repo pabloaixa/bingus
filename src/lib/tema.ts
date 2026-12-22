@@ -57,4 +57,15 @@ export const oscurecer = (hex: string) =>
     )
     .join('')}`;
 
+/** Un color entre `a` y `b`: con 0 es el primero y con 1, el segundo. */
+export const mezclarColor = (a: string, b: string, cuanto: number) =>
+  `#${[1, 3, 5]
+    .map((i) => {
+      const [de, hasta] = [a, b].map((hex) => parseInt(hex.slice(i, i + 2), 16)) as [number, number];
+      return Math.round(de + (hasta - de) * cuanto)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+
 export const ANCHO_MAXIMO = 520;

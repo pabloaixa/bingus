@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
+import { Entra, Toque } from './animaciones';
+import { Presencia } from './flotante';
 import { Boton, HojaInferior, Opcion, TextoError } from '@/componentes/basicos';
 import { mensajeDe, type Miembro } from '@/lib/datos';
 import { direccionDe, pedirFoto, type FotoLista, type Origen } from '@/lib/fotos';
@@ -57,9 +59,9 @@ export function Pila({ miembros }: { miembros: Miembro[] }) {
   return (
     <View style={e.pila}>
       {visibles.map((m, i) => (
-        <View key={m.id} style={[e.enPila, i > 0 && e.montada]}>
+        <Entra key={m.id} modo="saltar" orden={i + 1} style={[e.enPila, i > 0 && e.montada]}>
           <Avatar nombre={m.nombre} foto={m.foto} lado={32} tono={colorDe(miembros, m.id)} />
-        </View>
+        </Entra>
       ))}
       {resto > 0 ? (
         <View style={[e.enPila, e.montada]}>
@@ -102,38 +104,35 @@ export function AvatarEditable({ titulo, onCambiar, ...avatar }: PropsEditable) 
   const pedir = (origen: Origen) => void cambiar(async () => (await pedirFoto(origen)) ?? undefined);
 
   return (
-    <View style={e.centrada}>
-      <Pressable
-        role="button"
-        aria-label={titulo}
-        onPress={() => setAbierta(true)}
-        style={({ pressed }) => pressed && e.pulsada}
-      >
+    <Entra modo="saltar" style={e.centrada}>
+      <Toque role="button" aria-label={titulo} onPress={() => setAbierta(true)}>
         <Avatar {...avatar} />
         <View style={e.camara}>
           <Icono nombre="camara" tono={color.papel} lado={22} />
         </View>
-      </Pressable>
-      {abierta ? (
-        <HojaInferior titulo={titulo} onCerrar={() => setAbierta(false)}>
-          <View style={[e.opciones, ocupado && e.pulsada]}>
-            <Opcion icono="camara" texto={t.hacerFoto} onPress={() => pedir('camara')} />
-            <Opcion icono="galeria" texto={t.elegirGaleria} onPress={() => pedir('galeria')} ultima={!avatar.foto} />
-            {avatar.foto ? (
-              <Opcion
-                icono="papelera"
-                texto={t.quitarFoto}
-                peligro
-                ultima
-                onPress={() => void cambiar(async () => null)}
-              />
-            ) : null}
-            <TextoError>{error}</TextoError>
-          </View>
-          <Boton texto={t.cancelar} tipo="secundario" onPress={() => setAbierta(false)} />
-        </HojaInferior>
-      ) : null}
-    </View>
+      </Toque>
+      <Presencia>
+        {abierta ? (
+          <HojaInferior titulo={titulo} onCerrar={() => setAbierta(false)}>
+            <View style={[e.opciones, ocupado && e.pulsada]}>
+              <Opcion icono="camara" texto={t.hacerFoto} onPress={() => pedir('camara')} />
+              <Opcion icono="galeria" texto={t.elegirGaleria} onPress={() => pedir('galeria')} ultima={!avatar.foto} />
+              {avatar.foto ? (
+                <Opcion
+                  icono="papelera"
+                  texto={t.quitarFoto}
+                  peligro
+                  ultima
+                  onPress={() => void cambiar(async () => null)}
+                />
+              ) : null}
+              <TextoError>{error}</TextoError>
+            </View>
+            <Boton texto={t.cancelar} tipo="secundario" onPress={() => setAbierta(false)} />
+          </HojaInferior>
+        ) : null}
+      </Presencia>
+    </Entra>
   );
 }
 

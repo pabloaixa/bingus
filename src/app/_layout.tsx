@@ -52,6 +52,7 @@ function Pantallas() {
     <Stack
       screenOptions={{
         title: 'Bingus',
+        animation: 'slide_from_right',
         headerStyle: { backgroundColor: fondo.jugando },
         headerShadowVisible: false,
         headerTintColor: color.tinta,

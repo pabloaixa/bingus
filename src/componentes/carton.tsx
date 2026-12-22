@@ -1,15 +1,20 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { Casilla, Miembro } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
 import { casillasEnLinea, COLUMNAS } from '@/lib/lineas';
 import { ANCHO_MAXIMO, color, fondo, letra } from '@/lib/tema';
 
+import { Entra, muelle, Salto, suave, Toque, useValor } from './animaciones';
+import { RADIO_HOJA } from './basicos';
 import { colorDe } from './marcador';
 
 /** La hoja del cartón tiene menos margen, para que las casillas sean lo más grandes posible. */
 export const HOJA_CARTON = { marginHorizontal: -6, padding: 8 };
+
+/** Para que dos esquinas, una dentro de otra, vayan paralelas: la de fuera menos lo que las separa. */
+const RADIO_CASILLA = RADIO_HOJA - HOJA_CARTON.padding;
 
 /** Lo que ocupa una palabra, más o menos, en proporción al tamaño de la letra. */
 const ancho = (palabra: string) =>
@@ -26,15 +31,76 @@ function useTamanoLetra() {
   };
 }
 
-const Rejilla = ({ total, casilla }: { total: number; casilla: (posicion: number) => ReactNode }) => (
-  <View style={e.carton}>
-    {Array.from({ length: total / COLUMNAS }, (_, f) => (
-      <View key={f} style={e.fila}>
-        {Array.from({ length: COLUMNAS }, (_, c) => casilla(f * COLUMNAS + c))}
-      </View>
-    ))}
-  </View>
-);
+function Rejilla({ total, casilla }: { total: number; casilla: (posicion: number) => ReactNode }) {
+  const [alAbrir] = useState(total);
+  return (
+    <View style={e.carton}>
+      {Array.from({ length: total / COLUMNAS }, (_, f) => {
+        const fila = Array.from({ length: COLUMNAS }, (_, c) => casilla(f * COLUMNAS + c));
+        // Las filas que se añaden después suben hasta su sitio.
+        return f * COLUMNAS < alAbrir ? (
+          <View key={f} style={e.fila}>
+            {fila}
+          </View>
+        ) : (
+          <Entra key={f} style={e.fila}>
+            {fila}
+          </Entra>
+        );
+      })}
+    </View>
+  );
+}
+
+type PropsBola = {
+  /** El color de quien marcó la casilla, o null si está sin marcar. */
+  tono: string | null;
+  enLinea: boolean;
+  /** Lo que espera a salir al abrir el cartón. */ retraso: number;
+  /** Su sitio dentro de la fila, para que la línea se llene de casilla en casilla. */ columna: number;
+};
+
+/** Una bola del color de quien marcó la casilla, que la llena cuando hay línea. */
+function Bola({ tono, enLinea, retraso, columna }: PropsBola) {
+  const bola = useValor(0);
+  const lleno = useValor(0);
+  // Al quitar la marca, la bola se va con el color que tenía.
+  const [ultimo, setUltimo] = useState(tono);
+  if (tono && tono !== ultimo) setUltimo(tono);
+  const espera = useRef(retraso);
+  const marcada = tono !== null;
+  useEffect(() => {
+    const delay = espera.current;
+    espera.current = 0;
+    if (marcada) muelle(bola, 1, { delay, rebote: true }).start();
+    else suave(bola, 0, 180).start();
+  }, [bola, marcada]);
+  const alAbrir = useRef(retraso);
+  useEffect(() => {
+    const delay = alAbrir.current || 220 + columna * 90;
+    alAbrir.current = 0;
+    if (enLinea) muelle(lleno, 1, { delay }).start();
+    else suave(lleno, 0, 180).start();
+  }, [lleno, enLinea, columna]);
+  if (!ultimo) return null;
+  const backgroundColor = ultimo;
+  return (
+    <>
+      <Animated.View style={[e.bola, { backgroundColor, transform: [{ scale: bola }] }]} />
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          e.lleno,
+          {
+            backgroundColor,
+            opacity: lleno.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }),
+            transform: [{ scale: lleno.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+          },
+        ]}
+      />
+    </>
+  );
+}
 
 type Props = { casillas: Casilla[]; miembros: Miembro[]; onPulsar?: (casilla: Casilla) => void };
 
@@ -51,26 +117,24 @@ export function Carton({ casillas, miembros, onPulsar }: Props) {
         const c = casillas[posicion]!;
         const fontSize = tamano(c.texto);
         return (
-          <Pressable
+          <Toque
             key={posicion}
+            hundir={0.9}
             role="checkbox"
             aria-checked={Boolean(c.marcada_en)}
             aria-label={c.texto}
             disabled={!onPulsar}
             onPress={() => onPulsar?.(c)}
-            style={({ pressed }) => [e.casilla, pressed && e.pulsada]}
+            style={e.casilla}
           >
-            {c.marcada_en ? (
-              // Una bola del color de quien la marcó, que llena la casilla cuando hay línea.
-              <View
-                style={[
-                  enLinea.has(posicion) ? StyleSheet.absoluteFill : e.bola,
-                  { backgroundColor: colorDe(miembros, c.marcada_por) },
-                ]}
-              />
-            ) : null}
+            <Bola
+              tono={c.marcada_en ? colorDe(miembros, c.marcada_por) : null}
+              enLinea={enLinea.has(posicion)}
+              retraso={260 + posicion * 22}
+              columna={posicion % COLUMNAS}
+            />
             <Text style={[e.texto, { fontSize, lineHeight: fontSize * 1.14 }]}>{c.texto}</Text>
-          </Pressable>
+          </Toque>
         );
       }}
     />
@@ -90,20 +154,23 @@ export function CartonPreparar({ frases, elegida, onElegir }: PropsPreparar) {
         const frase = frases[posicion]!.trim();
         const fontSize = frase ? tamano(frase) : 20;
         return (
-          <Pressable
+          <Toque
             key={posicion}
+            hundir={0.9}
             role="button"
             aria-label={t.casillaNumero(posicion + 1, frases.length, frase)}
             aria-selected={posicion === elegida}
             onPress={() => onElegir(posicion)}
             style={[e.casilla, !frase && e.vacia, posicion === elegida && e.elegida]}
           >
-            <Text
-              style={[e.texto, !frase && posicion !== elegida && e.numero, { fontSize, lineHeight: fontSize * 1.14 }]}
-            >
-              {frase || posicion + 1}
-            </Text>
-          </Pressable>
+            <Salto valor={posicion === elegida || frase}>
+              <Text
+                style={[e.texto, !frase && posicion !== elegida && e.numero, { fontSize, lineHeight: fontSize * 1.14 }]}
+              >
+                {frase || posicion + 1}
+              </Text>
+            </Salto>
+          </Toque>
         );
       }}
     />
@@ -118,13 +185,13 @@ const e = StyleSheet.create({
     aspectRatio: 0.78,
     minWidth: 0,
     paddingHorizontal: 3,
-    borderRadius: 14,
+    borderRadius: RADIO_CASILLA,
     backgroundColor: color.gris,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  pulsada: { opacity: 0.7 },
+  lleno: { borderRadius: RADIO_CASILLA },
   bola: { position: 'absolute', width: '96%', aspectRatio: 1, borderRadius: 999 },
   vacia: { backgroundColor: color.papel, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.borde },
   elegida: { backgroundColor: fondo.jugando, borderWidth: 0 },

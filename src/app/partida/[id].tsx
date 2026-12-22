@@ -33,7 +33,7 @@ export default function PartidaTerminada() {
 
   if (!datos && !error) return <Cargando />;
   return (
-    <Pantalla fondo={fondo.terminado}>
+    <Pantalla fondo={fondo.terminado} desde={fondo.jugando}>
       <Stack.Screen options={{ title: t.partidaTerminada }} />
       <TextoError>{error}</TextoError>
       {datos ? (

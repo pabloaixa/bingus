@@ -1,7 +1,9 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { Toque } from '@/componentes/animaciones';
+import { Presencia } from '@/componentes/flotante';
 import { AvatarEditable } from '@/componentes/avatar';
 import {
   Boton,
@@ -105,16 +107,18 @@ export default function PantallaPerfil() {
         />
         <Fila texto={t.idioma} valor={nombreDeIdioma(idioma)} onPress={() => router.push('/idioma')} ultima />
       </Hoja>
-      {cambiandoClave ? (
-        <Contrasena
-          correo={correo}
-          onCerrar={() => setCambiandoClave(false)}
-          onCambiada={() => {
-            setCambiandoClave(false);
-            setAviso(t.contrasenaCambiada);
-          }}
-        />
-      ) : null}
+      <Presencia>
+        {cambiandoClave ? (
+          <Contrasena
+            correo={correo}
+            onCerrar={() => setCambiandoClave(false)}
+            onCambiada={() => {
+              setCambiandoClave(false);
+              setAviso(t.contrasenaCambiada);
+            }}
+          />
+        ) : null}
+      </Presencia>
     </Pantalla>
   );
 }
@@ -123,11 +127,12 @@ type PropsFila = { texto: string; valor?: string; ultima?: boolean; onPress?: ()
 
 function Fila({ texto, valor, ultima = false, onPress }: PropsFila) {
   return (
-    <Pressable
+    <Toque
       role={onPress ? 'button' : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [e.fila, !ultima && e.conRaya, pressed && e.pulsada]}
+      hundir={0.98}
+      style={[e.fila, !ultima && e.conRaya]}
     >
       <Text style={e.texto}>{texto}</Text>
       {valor ? (
@@ -136,7 +141,7 @@ function Fila({ texto, valor, ultima = false, onPress }: PropsFila) {
         </Text>
       ) : null}
       {onPress ? <Icono nombre="flecha" tono={color.borde} lado={20} /> : null}
-    </Pressable>
+    </Toque>
   );
 }
 
@@ -189,7 +194,6 @@ const e = StyleSheet.create({
   lista: { marginTop: 6, paddingVertical: 2, gap: 0 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 58 },
   conRaya: { borderBottomWidth: 1, borderBottomColor: color.raya },
-  pulsada: { opacity: 0.7 },
   texto: { flexGrow: 1, flexShrink: 0, color: color.tinta, fontSize: 17, lineHeight: 22, fontFamily: letra.semi },
   valor: { flexShrink: 1, minWidth: 0, color: color.suave, fontSize: 16, lineHeight: 22, fontFamily: letra.media },
 });
