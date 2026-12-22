@@ -323,12 +323,8 @@ function Partida({ partida, miembros, yo, soyAdmin, quien, recargar }: PropsPart
         {activa && abierta?.tipo === 'marcada' ? (
           <Dialogo titulo={abierta.casilla.texto} onCerrar={cerrarDialogo}>
             <Parrafo>{t.marcadaPor(quien(abierta.casilla.marcada_por))}</Parrafo>
-            <Boton texto={t.dejarMarcada} onPress={cerrarDialogo} />
-            <Boton
-              texto={t.quitarMarca}
-              tipo="secundario"
-              onPress={() => void marcar(abierta.casilla.posicion, false)}
-            />
+            <Boton texto={t.quitarMarca} tipo="peligro" onPress={() => void marcar(abierta.casilla.posicion, false)} />
+            <Boton texto={t.dejarMarcada} tipo="secundario" onPress={cerrarDialogo} />
           </Dialogo>
         ) : null}
       </Presencia>

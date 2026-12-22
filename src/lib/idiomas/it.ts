@@ -29,7 +29,24 @@ export const it: Textos = {
   correo: 'Email',
   contrasena: 'Password',
   ochoCaracteres: '8 caratteri o più',
+  repiteContrasena: 'Ripeti la password',
+  contrasenasDistintas: 'Le due password non coincidono.',
   confirmaCorreo: 'Ti abbiamo inviato un’email. Aprila per confermare l’account e accedi di nuovo.',
+
+  // Versión nueva
+  versionNueva: 'C’è una\nnuova versione',
+  versionNuevaDetalle: 'Si scarica e si installa da qui. I tuoi gruppi e i tuoi bingo restano come sono.',
+  actualizarAhora: 'Aggiorna ora',
+  masTarde: 'Più tardi',
+  descargando: 'Download in corso…',
+  listaParaInstalar:
+    'È stata scaricata. Conferma l’installazione quando Android te lo chiede. La prima volta ti chiederà anche il permesso di installare app da Bingus.',
+  instalar: 'Installa',
+  descargaFallo: 'Non siamo riusciti a scaricarla. Controlla la connessione e riprova.',
+  instaladorFallo: 'Non siamo riusciti ad aprire il programma di installazione.',
+  descargarNavegador: 'Scaricala con il browser',
+  version: 'Versione',
+  porcentajeDescargado: (n: number) => `${n} % scaricato`,
 
   tusGrupos: 'I tuoi gruppi',
   sinGrupos: 'Ancora\nnessun gruppo',

@@ -29,7 +29,24 @@ export const ca: Textos = {
   correo: 'Correu electrònic',
   contrasena: 'Contrasenya',
   ochoCaracteres: '8 caràcters o més',
+  repiteContrasena: 'Repeteix la contrasenya',
+  contrasenasDistintas: 'Les dues contrasenyes no coincideixen.',
   confirmaCorreo: 'T’hem enviat un correu. Obre’l per confirmar el compte i torna a entrar.',
+
+  // Versión nueva
+  versionNueva: 'Hi ha una\nversió nova',
+  versionNuevaDetalle: 'Es baixa i s’instal·la des d’aquí. Els teus grups i bingos es queden com estan.',
+  actualizarAhora: 'Actualitzar ara',
+  masTarde: 'Més tard',
+  descargando: 'S’està baixant…',
+  listaParaInstalar:
+    'Ja està baixada. Confirma la instal·lació quan Android t’ho demani. La primera vegada, també et demanarà permís per instal·lar apps des de Bingus.',
+  instalar: 'Instal·lar',
+  descargaFallo: 'No l’hem poguda baixar. Comprova la connexió i torna-ho a provar.',
+  instaladorFallo: 'No hem pogut obrir l’instal·lador.',
+  descargarNavegador: 'Baixar-la amb el navegador',
+  version: 'Versió',
+  porcentajeDescargado: (n: number) => `${n} % baixat`,
 
   tusGrupos: 'Els teus grups',
   sinGrupos: 'Encara no\ntens grups',

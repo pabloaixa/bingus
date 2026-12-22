@@ -4,7 +4,7 @@ Aplicación para crear bingos de frases y jugarlos en grupo. El administrador es
 
 ## Usarla
 
-- **Android:** descarga [bingus.apk](https://github.com/pabloaixa/bingus/releases/latest/download/bingus.apk) y ábrelo. El móvil pedirá permiso para instalar apps de fuera de la tienda.
+- **Android:** descarga [bingus.apk](https://github.com/pabloaixa/bingus/releases/latest/download/bingus.apk) y ábrelo. El móvil pedirá permiso para instalar apps de fuera de la tienda. Cuando hay una versión nueva, la app avisa al abrirse y se actualiza desde ahí mismo.
 - **iPhone:** abre <https://pabloaixa.github.io/bingus/> en Safari, toca Compartir y luego «Añadir a pantalla de inicio».
 
 ## Puesta en marcha (una sola vez)

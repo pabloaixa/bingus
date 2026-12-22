@@ -8,12 +8,13 @@ import { Avatar } from '@/componentes/avatar';
 import { Boton, Hoja, Opcion, Pantalla, Parrafo, Portada, RADIO_HOJA, TextoError } from '@/componentes/basicos';
 import { DejarGrupo } from '@/componentes/dejar-grupo';
 import { ElegirIdioma } from '@/componentes/elegir-idioma';
-import { Entrar } from '@/componentes/entrar';
+import { CrearCuenta, Entrar } from '@/componentes/entrar';
 import { Numero } from '@/componentes/marcador';
 import { medir, MenuGrupo, type Sitio } from '@/componentes/menu-grupo';
 import { MiniCarton } from '@/componentes/mini-carton';
+import { Paso } from '@/componentes/paso';
 import { mensajeDe, misGrupos, type GrupoConPartida, type PartidaConCasillas } from '@/lib/datos';
-import { useIdioma, useTextos } from '@/lib/idioma';
+import { nombreDeIdioma, useIdioma, useTextos } from '@/lib/idioma';
 import { useSesion } from '@/lib/sesion';
 import { color, COLORES, fondo, letra } from '@/lib/tema';
 import { resultado } from '@/lib/textos';
@@ -22,15 +23,34 @@ export default function Inicio() {
   const { sesion } = useSesion();
   const { t, elegido, confirmar } = useIdioma();
   const { codigo } = useLocalSearchParams<{ codigo?: string }>();
-  if (sesion) {
-    return (
-      <>
-        <Cuenta />
-        <MisGrupos codigo={codigo} />
-      </>
-    );
-  }
-  return elegido ? <Entrar /> : <ElegirIdioma boton={t.continuar} onListo={confirmar} />;
+  const [creando, setCreando] = useState(false);
+  // Se conserva al pasar de entrar a crear cuenta.
+  const [correo, setCorreo] = useState('');
+  if (sesion && creando) setCreando(false);
+  // Sin sesión se sigue en esta dirección, para no perder el código de una invitación.
+  const paso = sesion ? 3 : !elegido ? 0 : creando ? 2 : 1;
+  return (
+    <>
+      {sesion ? <Cuenta /> : <BotonIdioma visible={elegido} />}
+      <Paso paso={paso}>
+        {paso === 0 ? <ElegirIdioma boton={t.continuar} onListo={confirmar} /> : null}
+        {paso === 1 ? <Entrar correo={correo} setCorreo={setCorreo} onCrear={() => setCreando(true)} /> : null}
+        {paso === 2 ? <CrearCuenta correo={correo} setCorreo={setCorreo} onVolver={() => setCreando(false)} /> : null}
+        {paso === 3 ? <MisGrupos codigo={codigo} /> : null}
+      </Paso>
+    </>
+  );
+}
+
+/** El idioma en que está la app, arriba a la derecha, para cambiarlo antes de entrar. */
+function BotonIdioma({ visible }: { visible: boolean }) {
+  const { t, idioma, volverAElegir } = useIdioma();
+  const boton = () => (
+    <Toque role="button" aria-label={t.idioma} style={e.idioma} onPress={volverAElegir}>
+      <Text style={e.textoIdioma}>{nombreDeIdioma(idioma)}</Text>
+    </Toque>
+  );
+  return <Stack.Screen options={{ headerRight: visible ? boton : undefined }} />;
 }
 
 /** Tu foto, arriba a la derecha. */
@@ -248,6 +268,8 @@ function Fila({ grupo, tono }: { grupo: GrupoConPartida; tono: string }) {
 }
 
 const e = StyleSheet.create({
+  idioma: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  textoIdioma: { color: color.tinta, fontSize: 16, fontFamily: letra.semi },
   cuenta: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   // Sin esto, al mantener pulsado en la web se selecciona el texto.
   pulsable: { userSelect: 'none' } as ViewStyle,

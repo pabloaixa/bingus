@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -45,7 +45,19 @@ export const suave = (valor: Animated.Value, toValue: number, duration: number, 
     useNativeDriver,
   });
 
+/** Con la misma duración y el mismo ritmo que Android al cambiar de pantalla. */
+export const deslizar = (valor: Animated.Value) =>
+  Animated.timing(valor, {
+    toValue: 1,
+    duration: quieto ? 0 : 400,
+    easing: Easing.inOut(Easing.sin),
+    useNativeDriver,
+  });
+
 export const useValor = (inicial: number) => useState(() => new Animated.Value(inicial))[0];
+
+/** Mientras un Paso se desliza, lo que lleva dentro no se mueve por su cuenta. */
+export const Quietas = createContext(false);
 
 /** Lo que tarda en salir cada cosa después de la anterior. */
 const PASO = 55;
@@ -61,7 +73,7 @@ type PropsEntra = {
 
 /** Anima la aparición de lo que lleva dentro. */
 export function Entra({ children, orden = 0, modo = 'subir', style }: PropsEntra) {
-  const v = useValor(0);
+  const v = useValor(use(Quietas) ? 1 : 0);
   const inicial = useRef({ orden, modo });
   useEffect(() => {
     const animacion = muelle(v, 1, { delay: inicial.current.orden * PASO, rebote: inicial.current.modo === 'saltar' });

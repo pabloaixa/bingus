@@ -31,7 +31,24 @@ export const es = {
   correo: 'Correo electrónico',
   contrasena: 'Contraseña',
   ochoCaracteres: '8 caracteres o más',
+  repiteContrasena: 'Repite la contraseña',
+  contrasenasDistintas: 'Las dos contraseñas no coinciden.',
   confirmaCorreo: 'Te hemos enviado un correo. Ábrelo para confirmar la cuenta y vuelve a entrar.',
+
+  // Versión nueva
+  versionNueva: 'Hay una\nversión nueva',
+  versionNuevaDetalle: 'Se descarga y se instala desde aquí. Tus grupos y tus bingos se quedan como están.',
+  actualizarAhora: 'Actualizar ahora',
+  masTarde: 'Más tarde',
+  descargando: 'Descargando…',
+  listaParaInstalar:
+    'Ya está descargada. Confirma la instalación cuando Android te lo pida. La primera vez, te pedirá también permiso para instalar apps desde Bingus.',
+  instalar: 'Instalar',
+  descargaFallo: 'No hemos podido descargarla. Comprueba tu conexión e inténtalo otra vez.',
+  instaladorFallo: 'No hemos podido abrir el instalador.',
+  descargarNavegador: 'Descargarla con el navegador',
+  version: 'Versión',
+  porcentajeDescargado: (n: number) => `${n} % descargado`,
 
   // Tus grupos
   tusGrupos: 'Tus grupos',

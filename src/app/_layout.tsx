@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 
+import { AvisoVersion } from '@/componentes/aviso-version';
 import { Cargando, Parrafo, Titulo } from '@/componentes/basicos';
 import { ProveedorIdioma, useTextos } from '@/lib/idioma';
 import { ProveedorSesion, useSesion } from '@/lib/sesion';
@@ -49,30 +50,34 @@ function Pantallas() {
   const { cargando, sesion } = useSesion();
   if (cargando) return <Cargando />;
   return (
-    <Stack
-      screenOptions={{
-        title: 'Bingus',
-        animation: 'slide_from_right',
-        headerStyle: { backgroundColor: fondo.jugando },
-        headerShadowVisible: false,
-        headerTintColor: color.tinta,
-        headerTitleStyle: { fontFamily: letra.semi, fontSize: 17 },
-        headerBackTitle: t.atras,
-        contentStyle: { backgroundColor: fondo.jugando },
-      }}
-    >
-      <Stack.Screen name="index" />
-      <Stack.Protected guard={Boolean(sesion)}>
-        <Stack.Screen name="unirse" options={{ title: t.unirmeConCodigo, headerTitle: '' }} />
-        <Stack.Screen name="crear" options={{ title: t.crearUnGrupo, headerTitle: '' }} />
-        <Stack.Screen name="perfil" options={{ title: t.tuPerfil }} />
-        <Stack.Screen name="idioma" options={{ title: t.idioma, headerTitle: '' }} />
-        <Stack.Screen name="grupo/[id]/index" />
-        <Stack.Screen name="grupo/[id]/editar" options={{ title: t.preparar }} />
-        <Stack.Screen name="grupo/[id]/color" />
-        <Stack.Screen name="grupo/[id]/miembros" options={{ headerTitle: '' }} />
-        <Stack.Screen name="partida/[id]" options={{ title: t.partidaTerminada }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <AvisoVersion />
+      <Stack
+        screenOptions={{
+          title: 'Bingus',
+          animation: 'slide_from_right',
+          headerStyle: { backgroundColor: fondo.jugando },
+          headerShadowVisible: false,
+          headerTintColor: color.tinta,
+          headerTitleStyle: { fontFamily: letra.semi, fontSize: 17 },
+          headerBackTitle: t.atras,
+          contentStyle: { backgroundColor: fondo.jugando },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="actualizar" options={{ title: t.version, headerTitle: '' }} />
+        <Stack.Protected guard={Boolean(sesion)}>
+          <Stack.Screen name="unirse" options={{ title: t.unirmeConCodigo, headerTitle: '' }} />
+          <Stack.Screen name="crear" options={{ title: t.crearUnGrupo, headerTitle: '' }} />
+          <Stack.Screen name="perfil" options={{ title: t.tuPerfil }} />
+          <Stack.Screen name="idioma" options={{ title: t.idioma, headerTitle: '' }} />
+          <Stack.Screen name="grupo/[id]/index" />
+          <Stack.Screen name="grupo/[id]/editar" options={{ title: t.preparar }} />
+          <Stack.Screen name="grupo/[id]/color" />
+          <Stack.Screen name="grupo/[id]/miembros" options={{ headerTitle: '' }} />
+          <Stack.Screen name="partida/[id]" options={{ title: t.partidaTerminada }} />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
