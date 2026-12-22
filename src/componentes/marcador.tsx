@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Casilla, Miembro } from '@/lib/datos';
+import type { Casilla, ConColor, Miembro } from '@/lib/datos';
+import { useTextos } from '@/lib/idioma';
 import { color, COLORES, letra, SIN_JUGADOR } from '@/lib/tema';
 
 import { Confeti } from './confeti';
 
-/** El color depende del orden de llegada al grupo, así todos ven los mismos. */
-export function colorDe(miembros: Miembro[], id: string | null): string {
-  const i = miembros.findIndex((m) => m.id === id);
-  return i < 0 ? SIN_JUGADOR : COLORES[i % COLORES.length]!;
-}
+/** El color que eligió cada persona. Quien ya no está en el grupo se ve en gris. */
+export const colorDe = (miembros: ConColor[], id: string | null): string =>
+  COLORES[miembros.find((m) => m.id === id)?.color ?? -1] ?? SIN_JUGADOR;
 
 type PropsMarcador = {
   titulo: string;
@@ -37,7 +36,10 @@ type PropsNumero = { hechas: number; total: number };
 export const Numero = ({ hechas, total }: PropsNumero) => (
   <Text style={e.numero}>
     {hechas}
-    <Text style={e.total}> de {total}</Text>
+    <Text style={e.total}>
+      {' '}
+      {useTextos().de} {total}
+    </Text>
   </Text>
 );
 
@@ -45,6 +47,7 @@ const MUCHOS = 6;
 
 /** Quién es cada color y cuántas casillas ha marcado. */
 export function Leyenda({ miembros, casillas, yo }: { miembros: Miembro[]; casillas: Casilla[]; yo?: string }) {
+  const t = useTextos();
   const cuenta = (id: string) => casillas.filter((c) => c.marcada_en && c.marcada_por === id).length;
   // En un grupo grande solo caben los que ya han marcado algo.
   const visibles = miembros.length > MUCHOS ? miembros.filter((m) => cuenta(m.id) > 0) : miembros;
@@ -55,7 +58,7 @@ export function Leyenda({ miembros, casillas, yo }: { miembros: Miembro[]; casil
         <View key={m.id} style={e.jugador}>
           <View style={[e.punto, { backgroundColor: colorDe(miembros, m.id) }]} />
           <Text style={e.nombre}>
-            {m.id === yo ? 'Tú' : m.nombre} {cuenta(m.id)}
+            {m.id === yo ? t.tu : m.nombre} {cuenta(m.id)}
           </Text>
         </View>
       ))}

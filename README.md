@@ -1,6 +1,6 @@
 # Bingus
 
-Aplicación para crear bingos de frases y jugarlos en grupo. El administrador escribe 16 frases o más (hasta 60), todos ven el mismo cartón y cualquiera marca las casillas.
+Aplicación para crear bingos de frases y jugarlos en grupo. El administrador escribe 16 frases o más (hasta 60), todos ven el mismo cartón y cualquiera marca las casillas con su color. Está en español, inglés, catalán, francés, italiano y portugués.
 
 ## Usarla
 
@@ -26,4 +26,4 @@ npm run tipos && npm test     # comprueba el código
 ./supabase/tests/probar.sh    # comprueba la base de datos (necesita PostgreSQL)
 ```
 
-El código de las pantallas está en `src/app`. Las reglas del juego y los permisos están en la base de datos (`supabase/migrations`): la app no puede saltárselos.
+El código de las pantallas está en `src/app` y sus textos, en `src/lib/idiomas`: `es.ts` manda y los demás idiomas deben tener las mismas claves. Las reglas del juego y los permisos están en la base de datos (`supabase/migrations`): la app no puede saltárselos.

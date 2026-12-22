@@ -1,12 +1,14 @@
 import { Platform, Share } from 'react-native';
 
+import { textos } from './idioma';
+
 const WEB = 'https://pabloaixa.github.io/bingus/';
 
 export const enlaceInvitacion = (codigo: string) => `${WEB}?codigo=${codigo}`;
 
 /** Abre el menú de compartir; devuelve 'copiado' si el navegador no lo tiene y se copia el texto. */
 export async function invitar(grupo: string, codigo: string): Promise<'compartido' | 'copiado'> {
-  const texto = `Únete a «${grupo}» en Bingus: ${enlaceInvitacion(codigo)}\nSi ya tienes la app, usa el código ${codigo}`;
+  const texto = textos().invitacion(grupo, enlaceInvitacion(codigo), codigo);
   if (Platform.OS === 'web' && !navigator.share) {
     await navigator.clipboard.writeText(texto);
     return 'copiado';

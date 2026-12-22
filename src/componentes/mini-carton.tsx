@@ -1,25 +1,27 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { Casilla } from '@/lib/datos';
-import { color, COLORES } from '@/lib/tema';
+import type { Casilla, ConColor } from '@/lib/datos';
+import { color } from '@/lib/tema';
 
-const LADO = 103;
+import { colorDe } from './marcador';
 
-/** El cartón en miniatura: se ve cómo va la partida, no quién marcó cada casilla. */
-export function MiniCarton({ casillas }: { casillas: Casilla[] }) {
-  const marcadas = new Set(casillas.filter((c) => c.marcada_en).map((c) => c.posicion));
+const LADO = 84;
+
+/** El cartón en miniatura, con el color de quien marcó cada casilla. */
+export function MiniCarton({ casillas, miembros }: { casillas: Casilla[]; miembros: ConColor[] }) {
+  const enOrden = [...casillas].sort((a, b) => a.posicion - b.posicion);
   // Cuantas más casillas, bolas más pequeñas: 4, 6 u 8 por fila para ocupar siempre lo mismo.
-  const [bola, hueco] = casillas.length <= 16 ? [22, 5] : casillas.length <= 36 ? [13, 5] : [9, 4];
+  const [bola, hueco] = casillas.length <= 16 ? [18, 4] : casillas.length <= 36 ? [10, 4] : [7, 4];
   return (
     <View style={[e.carton, { gap: hueco }]} aria-hidden>
-      {casillas.map((_, p) => (
+      {enOrden.map((c) => (
         <View
-          key={p}
+          key={c.posicion}
           style={{
             width: bola,
             height: bola,
             borderRadius: bola / 2,
-            backgroundColor: marcadas.has(p) ? COLORES[(p * 3) % 4] : color.raya,
+            backgroundColor: c.marcada_en ? colorDe(miembros, c.marcada_por) : color.raya,
           }}
         />
       ))}

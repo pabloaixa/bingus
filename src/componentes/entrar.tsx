@@ -1,21 +1,16 @@
+import { Stack } from 'expo-router';
 import { useState } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Boton, Campo, Formulario, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
+import { errorDeCuenta } from '@/lib/cuenta';
+import { nombreDeIdioma, useIdioma } from '@/lib/idioma';
 import { supabase } from '@/lib/supabase';
-
-const ERRORES: Record<string, string> = {
-  invalid_credentials: 'El correo o la contraseña no son correctos.',
-  user_already_exists: 'Ya hay una cuenta con ese correo. Prueba a entrar.',
-  email_exists: 'Ya hay una cuenta con ese correo. Prueba a entrar.',
-  email_address_invalid: 'Ese correo no parece válido.',
-  validation_failed: 'Ese correo no parece válido.',
-  weak_password: 'La contraseña es demasiado fácil. Usa al menos 8 caracteres.',
-  email_not_confirmed: 'Falta confirmar el correo: abre el mensaje que te enviamos.',
-  over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
-};
+import { color, letra } from '@/lib/tema';
 
 /** Se muestra en la pantalla de inicio mientras no hay sesión, sin cambiar de dirección. */
 export function Entrar() {
+  const { t, idioma, volverAElegir } = useIdioma();
   const [nueva, setNueva] = useState(false);
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
@@ -32,9 +27,7 @@ export function Entrar() {
       const respuesta = nueva
         ? await supabase.auth.signUp({ ...datos, options: { data: { nombre: nombre.trim() } } })
         : await supabase.auth.signInWithPassword(datos);
-      if (respuesta.error) {
-        throw new Error(ERRORES[respuesta.error.code ?? ''] ?? 'No hemos podido conectar. Inténtalo otra vez.');
-      }
+      if (respuesta.error) throw errorDeCuenta(respuesta.error);
       // Con sesión, la app cambia de pantalla sola.
       setPorConfirmar(!respuesta.data.session);
     });
@@ -44,9 +37,9 @@ export function Entrar() {
     <Pantalla
       pie={
         <>
-          <Boton texto={nueva ? 'Crear cuenta' : 'Entrar'} onPress={enviar} desactivado={ocupado || incompleto} />
+          <Boton texto={nueva ? t.crearCuenta : t.entrar} onPress={enviar} desactivado={ocupado || incompleto} />
           <Boton
-            texto={nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}
+            texto={nueva ? t.yaTengoCuenta : t.noTengoCuenta}
             tipo="secundario"
             onPress={() => {
               setNueva(!nueva);
@@ -56,12 +49,21 @@ export function Entrar() {
         </>
       }
     >
-      <Portada>{nueva ? 'Crea tu\ncuenta' : 'Entra en\ntu cuenta'}</Portada>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable role="button" aria-label={t.idioma} style={e.idioma} onPress={volverAElegir}>
+              <Text style={e.textoIdioma}>{nombreDeIdioma(idioma)}</Text>
+            </Pressable>
+          ),
+        }}
+      />
+      <Portada>{nueva ? t.creaTuCuenta : t.entraEnTuCuenta}</Portada>
       <Formulario>
         {nueva ? (
           <Campo
-            etiqueta="Tu nombre"
-            nota="Así te verá el grupo"
+            etiqueta={t.tuNombre}
+            nota={t.asiTeVeran}
             value={nombre}
             onChangeText={setNombre}
             maxLength={30}
@@ -69,7 +71,7 @@ export function Entrar() {
           />
         ) : null}
         <Campo
-          etiqueta="Correo electrónico"
+          etiqueta={t.correo}
           value={correo}
           onChangeText={setCorreo}
           keyboardType="email-address"
@@ -78,8 +80,8 @@ export function Entrar() {
           autoComplete="email"
         />
         <Campo
-          etiqueta="Contraseña"
-          nota={nueva ? '8 caracteres o más' : undefined}
+          etiqueta={t.contrasena}
+          nota={nueva ? t.ochoCaracteres : undefined}
           value={clave}
           onChangeText={setClave}
           secureTextEntry
@@ -89,9 +91,12 @@ export function Entrar() {
         />
       </Formulario>
       <TextoError>{error}</TextoError>
-      {porConfirmar ? (
-        <Parrafo>Te hemos enviado un correo. Ábrelo para confirmar la cuenta y vuelve a entrar.</Parrafo>
-      ) : null}
+      {porConfirmar ? <Parrafo>{t.confirmaCorreo}</Parrafo> : null}
     </Pantalla>
   );
 }
+
+const e = StyleSheet.create({
+  idioma: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  textoIdioma: { color: color.tinta, fontSize: 16, fontFamily: letra.semi },
+});

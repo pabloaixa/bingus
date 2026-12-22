@@ -4,9 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 
 import { Cargando, Parrafo, Titulo } from '@/componentes/basicos';
+import { ProveedorIdioma, useTextos } from '@/lib/idioma';
 import { ProveedorSesion, useSesion } from '@/lib/sesion';
 import { configurado } from '@/lib/supabase';
 import { color, fondo, letra } from '@/lib/tema';
+
+// Al recargar la web en otra pantalla, sigue habiendo una flecha para volver al inicio.
+export const unstable_settings = { anchor: 'index' };
 
 export default function Raiz() {
   const [listas, fallo] = useFonts({
@@ -15,24 +19,33 @@ export default function Raiz() {
     [letra.negrita]: require('../../assets/fuentes/InstrumentSans_700Bold.ttf'),
   });
   // Si la letra no llega a cargar, la app funciona igual con la del sistema.
-  if (!listas && !fallo) return <Cargando />;
-  if (!configurado) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', gap: 12, padding: 24, backgroundColor: fondo.jugando }}>
-        <Titulo>Bingus todavía no está conectado</Titulo>
-        <Parrafo>Falta la dirección del proyecto de Supabase. Los pasos están en el README.</Parrafo>
-      </View>
-    );
-  }
+  if (!listas && !fallo) return null;
   return (
-    <ProveedorSesion>
+    <ProveedorIdioma>
       <StatusBar style="dark" />
-      <Pantallas />
-    </ProveedorSesion>
+      {configurado ? (
+        <ProveedorSesion>
+          <Pantallas />
+        </ProveedorSesion>
+      ) : (
+        <SinConectar />
+      )}
+    </ProveedorIdioma>
+  );
+}
+
+function SinConectar() {
+  const t = useTextos();
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', gap: 12, padding: 24, backgroundColor: fondo.jugando }}>
+      <Titulo>{t.sinConectar}</Titulo>
+      <Parrafo>{t.sinConectarDetalle}</Parrafo>
+    </View>
   );
 }
 
 function Pantallas() {
+  const t = useTextos();
   const { cargando, sesion } = useSesion();
   if (cargando) return <Cargando />;
   return (
@@ -43,16 +56,21 @@ function Pantallas() {
         headerShadowVisible: false,
         headerTintColor: color.tinta,
         headerTitleStyle: { fontFamily: letra.semi, fontSize: 17 },
-        headerBackTitle: 'Atrás',
+        headerBackTitle: t.atras,
         contentStyle: { backgroundColor: fondo.jugando },
       }}
     >
       <Stack.Screen name="index" />
       <Stack.Protected guard={Boolean(sesion)}>
-        <Stack.Screen name="unirse" options={{ title: 'Unirse a un grupo', headerTitle: '' }} />
+        <Stack.Screen name="unirse" options={{ title: t.unirmeConCodigo, headerTitle: '' }} />
+        <Stack.Screen name="crear" options={{ title: t.crearUnGrupo, headerTitle: '' }} />
+        <Stack.Screen name="perfil" options={{ title: t.tuPerfil }} />
+        <Stack.Screen name="idioma" options={{ title: t.idioma, headerTitle: '' }} />
         <Stack.Screen name="grupo/[id]/index" />
-        <Stack.Screen name="grupo/[id]/editar" options={{ title: 'Preparar bingo' }} />
-        <Stack.Screen name="partida/[id]" options={{ title: 'Partida terminada' }} />
+        <Stack.Screen name="grupo/[id]/editar" options={{ title: t.preparar }} />
+        <Stack.Screen name="grupo/[id]/color" />
+        <Stack.Screen name="grupo/[id]/miembros" options={{ headerTitle: '' }} />
+        <Stack.Screen name="partida/[id]" options={{ title: t.partidaTerminada }} />
       </Stack.Protected>
     </Stack>
   );

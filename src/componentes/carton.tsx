@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { Casilla, Miembro } from '@/lib/datos';
+import { useTextos } from '@/lib/idioma';
 import { casillasEnLinea, COLUMNAS } from '@/lib/lineas';
 import { ANCHO_MAXIMO, color, fondo, letra } from '@/lib/tema';
 
@@ -80,6 +81,7 @@ type PropsPreparar = { frases: string[]; elegida?: number; onElegir: (posicion: 
 
 /** El cartón mientras el administrador escribe las frases. */
 export function CartonPreparar({ frases, elegida, onElegir }: PropsPreparar) {
+  const t = useTextos();
   const tamano = useTamanoLetra();
   return (
     <Rejilla
@@ -91,7 +93,7 @@ export function CartonPreparar({ frases, elegida, onElegir }: PropsPreparar) {
           <Pressable
             key={posicion}
             role="button"
-            aria-label={`Casilla ${posicion + 1} de ${frases.length}: ${frase || 'vacía'}`}
+            aria-label={t.casillaNumero(posicion + 1, frases.length, frase)}
             aria-selected={posicion === elegida}
             onPress={() => onElegir(posicion)}
             style={[e.casilla, !frase && e.vacia, posicion === elegida && e.elegida]}

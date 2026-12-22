@@ -18,7 +18,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mensajeDe } from '@/lib/datos';
+import { useTextos } from '@/lib/idioma';
 import { ANCHO_MAXIMO, color, fondo as fondos, letra } from '@/lib/tema';
+
+import { Icono, type NombreIcono } from './iconos';
 
 /** Dentro de una hoja o un diálogo el fondo es blanco, y los campos y botones cambian de tono. */
 const SobreBlanco = createContext(false);
@@ -87,8 +90,8 @@ export const Titulo = ({ children }: { children: ReactNode }) => (
   </Text>
 );
 
-export const Parrafo = ({ children }: { children: ReactNode }) => (
-  <Text style={[e.parrafo, use(SobreBlanco) && e.parrafoSuave]}>{children}</Text>
+export const Parrafo = ({ children, centrado = false }: { children: ReactNode; centrado?: boolean }) => (
+  <Text style={[e.parrafo, use(SobreBlanco) && e.parrafoSuave, centrado && e.centrado]}>{children}</Text>
 );
 
 export const TextoError = ({ children }: { children: ReactNode }) =>
@@ -100,14 +103,14 @@ export const TextoError = ({ children }: { children: ReactNode }) =>
 
 export const Cargando = () => (
   <View style={[e.lleno, e.centro]}>
-    <ActivityIndicator color={color.tinta} size="large" accessibilityLabel="Cargando" />
+    <ActivityIndicator color={color.tinta} size="large" accessibilityLabel={useTextos().cargando} />
   </View>
 );
 
 type PropsBoton = {
   texto: string;
   onPress: () => void;
-  tipo?: 'principal' | 'secundario' | 'enlace';
+  tipo?: 'principal' | 'secundario' | 'enlace' | 'peligro' | 'enlacePeligro';
   desactivado?: boolean;
 };
 
@@ -127,7 +130,14 @@ export function Boton({ texto, onPress, tipo = 'principal', desactivado = false 
         desactivado && e.desactivado,
       ]}
     >
-      <Text style={[e.textoBoton, tipo !== 'principal' && e.textoBotonClaro, desactivado && e.textoDesactivado]}>
+      <Text
+        style={[
+          e.textoBoton,
+          (tipo === 'secundario' || tipo === 'enlace') && e.textoBotonClaro,
+          tipo === 'enlacePeligro' && (sobreBlanco ? e.textoPeligro : e.textoPeligroColor),
+          desactivado && e.textoDesactivado,
+        ]}
+      >
         {texto}
       </Text>
     </Pressable>
@@ -159,7 +169,7 @@ export function Dialogo({ titulo, children, onCerrar }: PropsDialogo) {
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onCerrar}>
       <View style={e.velo}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCerrar} aria-label="Cerrar" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onCerrar} aria-label={useTextos().cerrar} />
         <SobreBlanco value={true}>
           <View style={e.dialogo}>
             <Titulo>{titulo}</Titulo>
@@ -170,6 +180,45 @@ export function Dialogo({ titulo, children, onCerrar }: PropsDialogo) {
     </Modal>
   );
 }
+
+/** Una hoja que sale de abajo, con una lista de acciones. */
+export function HojaInferior({ titulo, children, onCerrar }: PropsDialogo) {
+  const paddingBottom = useMargenInferior();
+  return (
+    <Modal
+      transparent
+      visible
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="fade"
+      onRequestClose={onCerrar}
+    >
+      <View style={[e.velo, e.veloAbajo]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onCerrar} aria-label={useTextos().cerrar} />
+        <SobreBlanco value={true}>
+          <View style={[e.inferior, { paddingBottom }]}>
+            <Titulo>{titulo}</Titulo>
+            {children}
+          </View>
+        </SobreBlanco>
+      </View>
+    </Modal>
+  );
+}
+
+type PropsOpcion = { icono: NombreIcono; texto: string; peligro?: boolean; ultima?: boolean; onPress: () => void };
+
+/** Una acción de una lista, con su dibujo. */
+export const Opcion = ({ icono, texto, peligro = false, ultima = false, onPress }: PropsOpcion) => (
+  <Pressable
+    role="button"
+    onPress={onPress}
+    style={({ pressed }) => [e.opcion, !ultima && e.conRaya, pressed && e.pulsado]}
+  >
+    <Icono nombre={icono} tono={peligro ? color.error : color.tinta} />
+    <Text style={[e.textoOpcion, peligro && e.textoPeligro]}>{texto}</Text>
+  </Pressable>
+);
 
 /** Ejecuta acciones de una en una y guarda el mensaje si fallan. */
 export function useAccion() {
@@ -210,6 +259,7 @@ const e = StyleSheet.create({
   fijo: { width: '100%', maxWidth: ANCHO_MAXIMO, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 },
   portada: { color: color.tinta, fontSize: 46, lineHeight: 49, letterSpacing: -1.8, fontFamily: letra.negrita },
   titulo: { color: color.tinta, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, fontFamily: letra.negrita },
+  centrado: { textAlign: 'center' },
   parrafoSuave: { color: color.suave },
   parrafo: { color: color.tinta, fontSize: 16, lineHeight: 23, fontFamily: letra.media },
   error: {
@@ -227,10 +277,14 @@ const e = StyleSheet.create({
   principal: { backgroundColor: color.tinta },
   secundario: { backgroundColor: color.papel },
   enlace: { minHeight: 44 },
+  peligro: { backgroundColor: color.error },
+  enlacePeligro: { minHeight: 44 },
   pulsado: { opacity: 0.7 },
   desactivado: { backgroundColor: 'rgba(12, 12, 12, 0.12)' },
   textoBoton: { color: color.papel, fontSize: 17, fontFamily: letra.semi, textAlign: 'center' },
   textoBotonClaro: { color: color.tinta },
+  textoPeligro: { color: color.error },
+  textoPeligroColor: { color: color.errorOscuro },
   textoDesactivado: { color: 'rgba(12, 12, 12, 0.7)' },
   campo: { gap: 8 },
   nota: { color: color.tinta, fontSize: 14, lineHeight: 19, fontFamily: letra.media, marginTop: -2 },
@@ -253,6 +307,19 @@ const e = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
+  veloAbajo: { justifyContent: 'flex-end', padding: 0 },
+  inferior: {
+    width: '100%',
+    maxWidth: ANCHO_MAXIMO,
+    backgroundColor: color.papel,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+  },
+  opcion: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58 },
+  conRaya: { borderBottomWidth: 1, borderBottomColor: color.raya },
+  textoOpcion: { flex: 1, color: color.tinta, fontSize: 17, lineHeight: 22, fontFamily: letra.semi },
   dialogo: {
     width: '100%',
     maxWidth: 400,
