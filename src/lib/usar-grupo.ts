@@ -44,14 +44,8 @@ export function useGrupo(id: string) {
         { event: 'UPDATE', schema: 'public', table: 'miembros', filter: `grupo_id=eq.${id}` },
         recargar,
       )
+      // El grupo cambia también cuando alguien sale: los borrados no se avisan.
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'grupos', filter: `id=eq.${id}` }, recargar)
-      // Los borrados no admiten filtro: llegan todos, solo con su identificador.
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'miembros' }, ({ old }) => {
-        if (old.grupo_id === id) void recargar();
-      })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'grupos' }, ({ old }) => {
-        if (old.id === id) void recargar();
-      })
       // Al (re)conectar puede haberse perdido algún cambio.
       .subscribe((estado) => {
         if (estado === 'SUBSCRIBED') void recargar();

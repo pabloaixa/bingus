@@ -92,6 +92,14 @@ export const ca: Textos = {
   verPerfil: 'Veure el perfil',
   hacerAdmin: 'Fer administrador',
   quitarAdmin: 'Treure com a administrador',
+  expulsar: 'Expulsar del grup',
+  expulsarTitulo: (nombre) => `Expulsar ${nombre}?`,
+  expulsarDetalle:
+    'Deixarà de veure el grup i els seus bingos. El codi canviarà, perquè no pugui tornar a entrar amb el d’ara.',
+  cambiarCodigo: 'Canviar el codi',
+  cambiarCodigoTitulo: 'Canviar el codi?',
+  cambiarCodigoDetalle:
+    'El codi d’ara i els enllaços que ja hagis enviat deixaran de funcionar. Qui ja és al grup s’hi queda.',
   cambiarColor: 'Canviar el meu color',
   codigoParaUnirse: 'Codi per unir-s’hi',
   copiarCodigo: 'Copiar el codi',
@@ -131,6 +139,7 @@ export const ca: Textos = {
   quitarFoto: 'Treure la foto',
   permisoCamara: 'Bingus necessita permís per fer servir la càmera. El pots donar als ajustos del mòbil.',
   fotoFallo: 'No hem pogut fer servir aquesta foto. Prova’n una altra.',
+  demasiadasFotos: 'Has arribat al màxim de fotos. Treu-ne alguna abans de pujar-ne una altra.',
   guardarCambios: 'Desar els canvis',
   guardado: 'Canvis desats',
   cerrarSesion: 'Tancar la sessió',

@@ -92,6 +92,14 @@ export const en: Textos = {
   verPerfil: 'See profile',
   hacerAdmin: 'Make admin',
   quitarAdmin: 'Remove as admin',
+  expulsar: 'Remove from the group',
+  expulsarTitulo: (nombre) => `Remove ${nombre}?`,
+  expulsarDetalle:
+    'They’ll stop seeing the group and its bingos. The code will change, so they can’t come back with the current one.',
+  cambiarCodigo: 'Change the code',
+  cambiarCodigoTitulo: 'Change the code?',
+  cambiarCodigoDetalle:
+    'The current code and any links you’ve already sent will stop working. Everyone already in the group stays.',
   cambiarColor: 'Change my color',
   codigoParaUnirse: 'Code to join',
   copiarCodigo: 'Copy the code',
@@ -132,6 +140,7 @@ export const en: Textos = {
   quitarFoto: 'Remove the photo',
   permisoCamara: 'Bingus needs permission to use the camera. You can allow it in your phone’s settings.',
   fotoFallo: 'We couldn’t use that photo. Try another one.',
+  demasiadasFotos: 'You’ve reached the photo limit. Remove one before adding another.',
   guardarCambios: 'Save changes',
   guardado: 'Changes saved',
   cerrarSesion: 'Log out',

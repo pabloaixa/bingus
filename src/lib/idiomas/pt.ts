@@ -92,6 +92,14 @@ export const pt: Textos = {
   verPerfil: 'Ver o perfil',
   hacerAdmin: 'Tornar administrador',
   quitarAdmin: 'Remover como administrador',
+  expulsar: 'Expulsar do grupo',
+  expulsarTitulo: (nombre) => `Expulsar ${nombre}?`,
+  expulsarDetalle:
+    'Deixará de ver o grupo e os seus bingos. O código vai mudar, para que não possa voltar a entrar com o atual.',
+  cambiarCodigo: 'Mudar o código',
+  cambiarCodigoTitulo: 'Mudar o código?',
+  cambiarCodigoDetalle:
+    'O código atual e os links que já enviaste vão deixar de funcionar. Quem já está no grupo fica.',
   cambiarColor: 'Mudar a minha cor',
   codigoParaUnirse: 'Código para entrar',
   copiarCodigo: 'Copiar o código',
@@ -131,6 +139,7 @@ export const pt: Textos = {
   quitarFoto: 'Remover a foto',
   permisoCamara: 'O Bingus precisa de permissão para usar a câmara. Podes dá-la nas definições do telemóvel.',
   fotoFallo: 'Não conseguimos usar essa foto. Experimenta outra.',
+  demasiadasFotos: 'Chegaste ao máximo de fotos. Tira uma antes de adicionares outra.',
   guardarCambios: 'Guardar alterações',
   guardado: 'Alterações guardadas',
   cerrarSesion: 'Terminar sessão',

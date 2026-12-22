@@ -17,11 +17,19 @@ import {
   useAccion,
 } from '@/componentes/basicos';
 import { Codigo } from '@/componentes/codigo';
+import { Confirmar } from '@/componentes/confirmar';
 import { DejarGrupo } from '@/componentes/dejar-grupo';
 import { Icono } from '@/componentes/iconos';
 import { colorDe } from '@/componentes/marcador';
 import { MenuGrupo, Pulsable, type Sitio } from '@/componentes/menu-grupo';
-import { cambiarAdministrador, cambiarFotoGrupo, esAdmin, type Miembro } from '@/lib/datos';
+import {
+  cambiarAdministrador,
+  cambiarCodigo,
+  cambiarFotoGrupo,
+  esAdmin,
+  expulsarMiembro,
+  type Miembro,
+} from '@/lib/datos';
 import { borrarFoto, subirFoto, type FotoLista } from '@/lib/fotos';
 import { useTextos } from '@/lib/idioma';
 import { invitar } from '@/lib/invitacion';
@@ -37,6 +45,8 @@ export default function PantallaMiembros() {
   const { grupo, error, recargar } = useGrupo(id);
   const [menu, setMenu] = useState<{ miembro: Miembro; sitio: Sitio; tarjeta: ReactNode }>();
   const [dejando, setDejando] = useState(false);
+  const [expulsando, setExpulsando] = useState<Miembro>();
+  const [cambiandoCodigo, setCambiandoCodigo] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const accion = useAccion();
 
@@ -142,6 +152,9 @@ export default function PantallaMiembros() {
       </Hoja>
       <Hoja estilo={e.codigo} orden={3}>
         <Codigo codigo={grupo.codigo} />
+        {soyCreador ? (
+          <Boton texto={t.cambiarCodigo} tipo="secundario" onPress={() => setCambiandoCodigo(true)} />
+        ) : null}
       </Hoja>
       <Presencia>
         {menu ? (
@@ -157,13 +170,53 @@ export default function PantallaMiembros() {
             <Opcion
               icono="corona"
               texto={menu.miembro.admin ? t.quitarAdmin : t.hacerAdmin}
-              ultima
               onPress={() => {
                 setMenu(undefined);
                 void cambiarPapel(menu.miembro);
               }}
             />
+            <Opcion
+              icono="salir"
+              texto={t.expulsar}
+              peligro
+              ultima
+              onPress={() => {
+                setMenu(undefined);
+                setExpulsando(menu.miembro);
+              }}
+            />
           </MenuGrupo>
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {expulsando ? (
+          <Confirmar
+            titulo={t.expulsarTitulo(expulsando.nombre)}
+            detalle={t.expulsarDetalle}
+            boton={t.expulsar}
+            peligro
+            onConfirmar={async () => {
+              await expulsarMiembro(id, expulsando.id);
+              await recargar();
+              setExpulsando(undefined);
+            }}
+            onCerrar={() => setExpulsando(undefined)}
+          />
+        ) : null}
+      </Presencia>
+      <Presencia>
+        {cambiandoCodigo ? (
+          <Confirmar
+            titulo={t.cambiarCodigoTitulo}
+            detalle={t.cambiarCodigoDetalle}
+            boton={t.cambiarCodigo}
+            onConfirmar={async () => {
+              await cambiarCodigo(id);
+              await recargar();
+              setCambiandoCodigo(false);
+            }}
+            onCerrar={() => setCambiandoCodigo(false)}
+          />
         ) : null}
       </Presencia>
       <Presencia>

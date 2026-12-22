@@ -207,12 +207,48 @@ select prueba.falla(format($$ select public.cambiar_foto_grupo(%L, null) $$, :'g
 select prueba.soy(:ana);
 select public.cambiar_administrador(:'g', :luis, true);
 
+-- Máximo de fotos por persona, sumando todas sus carpetas
+insert into storage.objects (bucket_id, name)
+  select 'fotos', 'perfiles/' || :ana || '/m' || n || '.jpg' from generate_series(1, 38) n;
+insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/' || :'g' || '/m.jpg');
+select prueba.falla(format($$ insert into storage.objects (bucket_id, name) values ('fotos', 'perfiles/%s/n.jpg') $$, :ana), 'row-level security');
+select prueba.falla(format($$ insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/%s/n.jpg') $$, :'g'), 'row-level security');
+delete from storage.objects where name = 'grupos/' || :'g' || '/m.jpg';
+insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/' || :'g' || '/n.jpg');
+
+-- Cambiar el código y expulsar: solo quien creó el grupo, y el código anterior deja de valer
+select prueba.soy(:luis);
+select prueba.falla(format($$ select public.cambiar_codigo(%L) $$, :'g'), 'Solo quien creó');
+select prueba.falla(format($$ select public.expulsar_miembro(%L, %L) $$, :'g', :ana), 'Solo quien creó');
+select prueba.falla(format($$ select privado.renovar_codigo(%L) $$, :'g'), 'permission denied');
+select prueba.soy(:ana);
+select public.cambiar_codigo(:'g');
+select codigo as c2 from public.grupos where id = :'g' \gset
+select prueba.ok(:'c2' ~ '^[A-HJKMNP-Z2-9]{8}$' and :'c2' <> :'c', 'código nuevo');
+select prueba.falla(format($$ select public.expulsar_miembro(%L, %L) $$, :'g', :ana), 'tienes que eliminarlo');
+select prueba.falla(format($$ select public.expulsar_miembro(%L, %L) $$, :'g', :eva), 'ya no está');
+select prueba.ok((select codigo = :'c2' from public.grupos where id = :'g'), 'si no expulsa, el código no cambia');
+select prueba.soy(:eva);
+select prueba.falla(format($$ select public.unirse_a_grupo(%L) $$, :'c'), 'ningún grupo');
+select prueba.soy(:ana);
+select public.expulsar_miembro(:'g', :luis);
+select codigo as c from public.grupos where id = :'g' \gset
+select prueba.soy(:luis);
+select prueba.ok((select count(*) = 0 from public.grupos) and (select count(*) = 0 from public.partidas), 'el expulsado no ve nada');
+select prueba.falla(format($$ select public.unirse_a_grupo(%L) $$, :'c2'), 'ningún grupo');
+select public.unirse_a_grupo(:'c');
+select prueba.ok((select not es_admin from public.miembros where usuario_id = :luis), 'si vuelve, ya no es administrador');
+select prueba.soy(:ana);
+
 -- Salir y eliminar
 select prueba.falla(format($$ select public.salir_de_grupo(%L) $$, :'g'), 'tienes que eliminarlo');
 select prueba.soy(:luis);
 select prueba.falla(format($$ select public.eliminar_grupo(%L) $$, :'g'), 'Solo quien creó');
+select actualizado_en as antes from public.grupos where id = :'g' \gset
 select public.salir_de_grupo(:'g');
 select prueba.ok((select count(*) = 0 from public.grupos), 'quien sale deja de ver el grupo');
+select prueba.soy(:ana);
+select prueba.ok((select actualizado_en > :'antes' from public.grupos where id = :'g'), 'al salir alguien, el grupo avisa');
 select prueba.soy(:eva);
 select public.unirse_a_grupo(:'c');
 select public.elegir_color(:'g', 5);
@@ -231,8 +267,11 @@ select public.eliminar_grupo(:'g');
 reset role;
 select prueba.ok((select count(*) = 0 from public.grupos) and (select count(*) = 0 from public.miembros)
   and (select count(*) = 0 from public.partidas) and (select count(*) = 0 from public.casillas), 'eliminar lo borra todo');
+select prueba.ok((select pubinsert and pubupdate and not pubdelete from pg_publication where pubname = 'supabase_realtime'), 'los borrados no se difunden');
 set role anon;
 select prueba.falla($$ select * from public.grupos $$, 'permission denied');
 select prueba.falla($$ select public.crear_grupo('x') $$, 'permission denied');
 select prueba.falla($$ select public.cambiar_administrador(null, null, true) $$, 'permission denied');
+select prueba.falla($$ select public.expulsar_miembro(null, null) $$, 'permission denied');
+select prueba.falla($$ select public.cambiar_codigo(null) $$, 'permission denied');
 \echo TODO CORRECTO
