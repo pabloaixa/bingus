@@ -8,6 +8,7 @@ import { Avatar, AvatarEditable } from '@/componentes/avatar';
 import { Boton, Cargando, Hoja, Pantalla, TextoError, Titulo, useAccion } from '@/componentes/basicos';
 import { Codigo } from '@/componentes/codigo';
 import { DejarGrupo } from '@/componentes/dejar-grupo';
+import { Icono } from '@/componentes/iconos';
 import { colorDe } from '@/componentes/marcador';
 import { cambiarFotoGrupo } from '@/lib/datos';
 import { borrarFoto, subirFoto, type FotoLista } from '@/lib/fotos';
@@ -94,18 +95,31 @@ export default function PantallaMiembros() {
           </Toque>
         </View>
         {grupo.miembros.map((m, i) => (
-          <Entra key={m.id} orden={3 + i} style={[e.fila, i > 0 && e.conRaya]}>
-            <Avatar
-              nombre={m.nombre}
-              foto={m.foto}
-              lado={44}
-              tono={colorDe(grupo.miembros, m.id)}
-              aro={colorDe(grupo.miembros, m.id)}
-            />
-            <View style={e.textos}>
-              <Text style={e.nombre}>{m.nombre}</Text>
-              <Text style={e.nota}>{detalle(m)}</Text>
-            </View>
+          <Entra key={m.id} orden={3 + i} style={i > 0 && e.conRaya}>
+            <Toque
+              role="link"
+              hundir={0.98}
+              style={e.fila}
+              onPress={() =>
+                router.push({
+                  pathname: '/grupo/[id]/persona',
+                  params: { id, usuario: m.id, tono: String(m.color ?? -1) },
+                })
+              }
+            >
+              <Avatar
+                nombre={m.nombre}
+                foto={m.foto}
+                lado={44}
+                tono={colorDe(grupo.miembros, m.id)}
+                aro={colorDe(grupo.miembros, m.id)}
+              />
+              <View style={e.textos}>
+                <Text style={e.nombre}>{m.nombre}</Text>
+                <Text style={e.nota}>{detalle(m)}</Text>
+              </View>
+              <Icono nombre="flecha" tono={color.borde} lado={20} />
+            </Toque>
           </Entra>
         ))}
       </Hoja>

@@ -75,6 +75,7 @@ function Pantallas() {
           <Stack.Screen name="grupo/[id]/editar" options={{ title: t.preparar }} />
           <Stack.Screen name="grupo/[id]/color" />
           <Stack.Screen name="grupo/[id]/miembros" options={{ headerTitle: '' }} />
+          <Stack.Screen name="grupo/[id]/persona" options={{ title: t.perfil, headerTitle: '' }} />
           <Stack.Screen name="partida/[id]" options={{ title: t.partidaTerminada }} />
         </Stack.Protected>
       </Stack>

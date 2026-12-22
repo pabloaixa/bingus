@@ -96,6 +96,17 @@ export const pt: Textos = {
   invitacion: (grupo, enlace, codigo) =>
     `Entra em «${grupo}» no Bingus: ${enlace}\nSe já tens a app, usa o código ${codigo}`,
 
+  // El perfil de otra persona
+  perfil: 'Perfil',
+  editarPerfil: 'Editar o meu perfil',
+  yaNoEsta: 'Esta pessoa já não está no grupo.',
+  enElGrupoDesde: 'No grupo desde',
+  tambienJuntos: 'Também estão juntos em',
+  verFoto: (nombre) => `Ver a foto de ${nombre}`,
+  frasesMarcadas: (n) => (n === 1 ? 'frase marcada' : 'frases marcadas'),
+  lineasHechas: (n) => (n === 1 ? 'linha' : 'linhas'),
+  bingosCantados: (n) => (n === 1 ? 'bingo' : 'bingos'),
+
   eliminarGrupo: 'Eliminar o grupo',
   eliminarTitulo: (grupo) => `Eliminar «${grupo}»?`,
   eliminarDetalle: (n) =>
