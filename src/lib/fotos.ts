@@ -15,8 +15,9 @@ const LADO = 512;
 
 export type Origen = 'camara' | 'galeria';
 
-/** La dirección de una foto guardada. */
-export const direccionDe = (ruta: string) => supabase.storage.from(ALMACEN).getPublicUrl(ruta).data.publicUrl;
+/** La dirección de una foto guardada. Una que todavía no se ha subido ya es una dirección. */
+export const direccionDe = (ruta: string) =>
+  /^(blob|data|file|content):/.test(ruta) ? ruta : supabase.storage.from(ALMACEN).getPublicUrl(ruta).data.publicUrl;
 
 /** Una foto cuadrada y pequeña, lista para subir. `uri` sirve para enseñarla mientras tanto. */
 export type FotoLista = { uri: string; base64: string };

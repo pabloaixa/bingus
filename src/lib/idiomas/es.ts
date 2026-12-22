@@ -102,6 +102,17 @@ export const es = {
   invitacion: (grupo: string, enlace: string, codigo: string) =>
     `Únete a «${grupo}» en Bingus: ${enlace}\nSi ya tienes la app, usa el código ${codigo}`,
 
+  // El perfil de otra persona
+  perfil: 'Perfil',
+  editarPerfil: 'Editar mi perfil',
+  yaNoEsta: 'Esta persona ya no está en el grupo.',
+  enElGrupoDesde: 'En el grupo desde',
+  tambienJuntos: 'También estáis juntos en',
+  verFoto: (nombre: string) => `Ver la foto de ${nombre}`,
+  frasesMarcadas: (n: number): string => (n === 1 ? 'frase marcada' : 'frases marcadas'),
+  lineasHechas: (n: number): string => (n === 1 ? 'línea' : 'líneas'),
+  bingosCantados: (n: number): string => (n === 1 ? 'bingo' : 'bingos'),
+
   // Eliminar y salir
   eliminarGrupo: 'Eliminar el grupo',
   eliminarTitulo: (grupo: string) => `¿Eliminar «${grupo}»?`,

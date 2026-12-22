@@ -37,6 +37,17 @@ export type Grupo = ResumenGrupo & {
   terminadas: Partida[];
 };
 
+/** Alguien de un grupo, con lo que ha hecho en él. */
+export type Persona = Miembro & {
+  creador: boolean;
+  desde: string;
+  marcadas: number;
+  lineas: number;
+  bingos: number;
+  /** Los demás grupos que comparte con quien mira. */
+  otrosGrupos: { id: string; nombre: string; foto: string | null }[];
+};
+
 const PARTIDA = 'id, grupo_id, titulo, estado, final, linea_en, linea_por, bingo_por, terminada_en';
 const GRUPO = 'id, nombre, foto, administrador';
 const MIEMBRO = 'usuario_id, color, perfiles (nombre, foto)';
@@ -130,6 +141,55 @@ export async function leerGrupo(id: string): Promise<Grupo | null> {
 
 export const leerPerfil = (id: string) =>
   pedir<Perfil | null>(supabase.from('perfiles').select('nombre, foto').eq('id', id).maybeSingle());
+
+/** Devuelve null si esa persona ya no está en el grupo. */
+export async function leerPersona(grupo: string, usuario: string): Promise<Persona | null> {
+  type Fila = FilaMiembro & { unido_en: string; grupos: { administrador: string } };
+  type Compartido = { grupos: Persona['otrosGrupos'][number] };
+  const [miembro, casillas, partidas, compartidos] = await Promise.all([
+    pedir<Fila | null>(
+      supabase
+        .from('miembros')
+        .select(`${MIEMBRO}, unido_en, grupos (administrador)`)
+        .eq('grupo_id', grupo)
+        .eq('usuario_id', usuario)
+        .maybeSingle(),
+    ),
+    pedir<unknown[]>(
+      supabase
+        .from('casillas')
+        .select('posicion, partidas!inner (grupo_id)')
+        .eq('marcada_por', usuario)
+        .eq('partidas.grupo_id', grupo),
+    ),
+    pedir<Pick<Partida, 'linea_por' | 'bingo_por'>[]>(
+      supabase
+        .from('partidas')
+        .select('linea_por, bingo_por')
+        .eq('grupo_id', grupo)
+        .or(`linea_por.eq.${usuario},bingo_por.eq.${usuario}`),
+    ),
+    // La base de datos solo deja ver los grupos en los que también está quien pregunta.
+    pedir<Compartido[]>(
+      supabase
+        .from('miembros')
+        .select('grupos (id, nombre, foto)')
+        .eq('usuario_id', usuario)
+        .neq('grupo_id', grupo)
+        .order('unido_en'),
+    ),
+  ]);
+  if (!miembro) return null;
+  return {
+    ...aMiembro(miembro),
+    creador: miembro.grupos.administrador === usuario,
+    desde: miembro.unido_en,
+    marcadas: casillas.length,
+    lineas: partidas.filter((p) => p.linea_por === usuario).length,
+    bingos: partidas.filter((p) => p.bingo_por === usuario).length,
+    otrosGrupos: compartidos.map((c) => c.grupos),
+  };
+}
 
 export async function leerPartida(id: string): Promise<PartidaConCasillas | null> {
   const partida = await pedir<PartidaConCasillas | null>(

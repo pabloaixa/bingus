@@ -31,7 +31,7 @@ export function Avatar({ nombre, foto, lado = 46, tono = color.papel, aro }: Pro
   const conFoto = Boolean(foto) && foto !== rota;
   const dibujo = conFoto ? (
     <Image
-      source={{ uri: /^(blob|data|file|content):/.test(foto!) ? foto! : direccionDe(foto!) }}
+      source={{ uri: direccionDe(foto!) }}
       style={[redondo, e.foto]}
       onError={() => setRota(foto!)}
       aria-hidden

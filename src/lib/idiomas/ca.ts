@@ -96,6 +96,17 @@ export const ca: Textos = {
   invitacion: (grupo, enlace, codigo) =>
     `Uneix-te a «${grupo}» a Bingus: ${enlace}\nSi ja tens l’app, fes servir el codi ${codigo}`,
 
+  // El perfil de otra persona
+  perfil: 'Perfil',
+  editarPerfil: 'Editar el meu perfil',
+  yaNoEsta: 'Aquesta persona ja no és al grup.',
+  enElGrupoDesde: 'Al grup des del',
+  tambienJuntos: 'També sou junts a',
+  verFoto: (nombre) => `Veure la foto de ${nombre}`,
+  frasesMarcadas: (n) => (n === 1 ? 'frase marcada' : 'frases marcades'),
+  lineasHechas: (n) => (n === 1 ? 'línia' : 'línies'),
+  bingosCantados: (n) => (n === 1 ? 'bingo' : 'bingos'),
+
   eliminarGrupo: 'Eliminar el grup',
   eliminarTitulo: (grupo) => `Eliminar «${grupo}»?`,
   eliminarDetalle: (n) =>
