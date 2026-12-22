@@ -1,2 +1,29 @@
-# bingus
-Aplicación para crear bingos entre los miembros de un grupo
+# Bingus
+
+Aplicación para crear bingos de frases y jugarlos en grupo. El administrador escribe 16 frases, todos ven el mismo cartón y cualquiera marca las casillas.
+
+## Usarla
+
+- **Android:** descarga [bingus.apk](https://github.com/pabloaixa/bingus/releases/latest/download/bingus.apk) y ábrelo. El móvil pedirá permiso para instalar apps de fuera de la tienda.
+- **iPhone:** abre <https://pabloaixa.github.io/bingus/> en Safari, toca Compartir y luego «Añadir a pantalla de inicio».
+
+## Puesta en marcha (una sola vez)
+
+1. **Supabase.** Crea un proyecto en <https://supabase.com/dashboard>. En *SQL Editor*, pega el contenido de [`supabase/migrations/0001_inicial.sql`](supabase/migrations/0001_inicial.sql) y pulsa *Run*.
+2. **Cuentas sin correo de confirmación.** En *Authentication → Sign In / Providers → Email*, desactiva *Confirm email*. El correo que trae Supabase solo escribe a los miembros del propio proyecto, así que tus amigos nunca recibirían la confirmación.
+3. **Conexión.** Copia `.env.example` como `.env` y pon la *Project URL* y la *Publishable key*. Las dos son públicas. La clave secreta y la contraseña de la base de datos no se suben nunca.
+4. **Web.** En GitHub, *Settings → Pages → Source*: elige *GitHub Actions*.
+5. **Firma de Android.** En *Settings → Secrets and variables → Actions*, crea `FIRMA_ANDROID` (el archivo de firma en base64) y `CLAVE_FIRMA_ANDROID` (su contraseña). Guarda una copia de ambos: sin ellos no se pueden publicar actualizaciones.
+
+Desde entonces, cada cambio que llega a `main` publica la web y un APK nuevo.
+
+## Desarrollo
+
+```sh
+npm ci
+npm start                     # abre la app con Expo
+npm run tipos && npm test     # comprueba el código
+./supabase/tests/probar.sh    # comprueba la base de datos (necesita PostgreSQL)
+```
+
+El código de las pantallas está en `src/app`. Las reglas del juego y los permisos están en la base de datos (`supabase/migrations`): la app no puede saltárselos.

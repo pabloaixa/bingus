@@ -1,0 +1,123 @@
+import { supabase } from './supabase';
+
+export type Casilla = {
+  posicion: number;
+  texto: string;
+  marcada_por: string | null;
+  marcada_en: string | null;
+};
+
+export type Partida = {
+  id: string;
+  grupo_id: string;
+  titulo: string;
+  estado: 'borrador' | 'activa' | 'terminada';
+  final: 'bingo' | 'cerrada' | null;
+  linea_en: string | null;
+  linea_por: string | null;
+  bingo_por: string | null;
+  terminada_en: string | null;
+};
+
+export type PartidaConCasillas = Partida & { casillas: Casilla[] };
+export type ResumenGrupo = { id: string; nombre: string; administrador: string };
+export type Miembro = { id: string; nombre: string };
+
+export type Grupo = ResumenGrupo & {
+  codigo: string;
+  miembros: Miembro[];
+  /** La más reciente que puede ver esta persona, terminada o no. */
+  ultima: PartidaConCasillas | null;
+  terminadas: Partida[];
+};
+
+const PARTIDA = 'id, grupo_id, titulo, estado, final, linea_en, linea_por, bingo_por, terminada_en';
+const CON_CASILLAS = `${PARTIDA}, casillas (posicion, texto, marcada_por, marcada_en)`;
+
+type Respuesta = { data: unknown; error: { message: string; code?: string } | null };
+
+async function pedir<T>(consulta: PromiseLike<Respuesta>): Promise<T> {
+  const { data, error } = await consulta;
+  if (error) {
+    // P0001 son los mensajes que escribimos nosotros en la base de datos.
+    if (error.code === 'P0001') throw new Error(error.message);
+    console.warn(error);
+    throw new Error('No hemos podido conectar. Comprueba tu conexión e inténtalo otra vez.');
+  }
+  return data as T;
+}
+
+const ordenar = (p: PartidaConCasillas): PartidaConCasillas => ({
+  ...p,
+  casillas: [...p.casillas].sort((a, b) => a.posicion - b.posicion),
+});
+
+export const misGrupos = () =>
+  pedir<ResumenGrupo[]>(supabase.from('grupos').select('id, nombre, administrador').order('creado_en'));
+
+type FilaGrupo = ResumenGrupo & {
+  codigo: string;
+  miembros: { usuario_id: string; perfiles: { nombre: string } }[];
+};
+
+export async function leerGrupo(id: string): Promise<Grupo | null> {
+  const [grupo, ultimas, terminadas] = await Promise.all([
+    pedir<FilaGrupo | null>(
+      supabase
+        .from('grupos')
+        .select('id, nombre, administrador, codigo, miembros (usuario_id, perfiles (nombre))')
+        .eq('id', id)
+        .order('unido_en', { referencedTable: 'miembros' })
+        .maybeSingle(),
+    ),
+    pedir<PartidaConCasillas[]>(
+      supabase
+        .from('partidas')
+        .select(CON_CASILLAS)
+        .eq('grupo_id', id)
+        .order('creada_en', { ascending: false })
+        .limit(1),
+    ),
+    pedir<Partida[]>(
+      supabase
+        .from('partidas')
+        .select(PARTIDA)
+        .eq('grupo_id', id)
+        .eq('estado', 'terminada')
+        .order('terminada_en', { ascending: false }),
+    ),
+  ]);
+  if (!grupo) return null;
+  return {
+    ...grupo,
+    miembros: grupo.miembros.map((m) => ({ id: m.usuario_id, nombre: m.perfiles.nombre })),
+    ultima: ultimas[0] ? ordenar(ultimas[0]) : null,
+    terminadas,
+  };
+}
+
+export async function leerPartida(id: string): Promise<PartidaConCasillas | null> {
+  const partida = await pedir<PartidaConCasillas | null>(
+    supabase.from('partidas').select(CON_CASILLAS).eq('id', id).maybeSingle(),
+  );
+  return partida && ordenar(partida);
+}
+
+const llamar = <T = void>(funcion: string, argumentos: Record<string, unknown>) =>
+  pedir<T>(supabase.rpc(funcion, argumentos));
+
+export const crearGrupo = (nombre: string) => llamar<string>('crear_grupo', { p_nombre: nombre });
+export const unirseAGrupo = (codigo: string) => llamar<string>('unirse_a_grupo', { p_codigo: codigo });
+export const crearPartida = (grupo: string, titulo: string, frases: string[]) =>
+  llamar<string>('crear_partida', { p_grupo: grupo, p_titulo: titulo, p_frases: frases });
+export const guardarBorrador = (partida: string, titulo: string, frases: string[]) =>
+  llamar('guardar_borrador', { p_partida: partida, p_titulo: titulo, p_frases: frases });
+export const empezarPartida = (partida: string) => llamar('empezar_partida', { p_partida: partida });
+export const corregirFrase = (partida: string, posicion: number, texto: string) =>
+  llamar('corregir_frase', { p_partida: partida, p_posicion: posicion, p_texto: texto });
+export const marcarCasilla = (partida: string, posicion: number, marcada: boolean) =>
+  llamar('marcar_casilla', { p_partida: partida, p_posicion: posicion, p_marcada: marcada });
+export const cerrarPartida = (partida: string) => llamar('cerrar_partida', { p_partida: partida });
+
+export const mensajeDe = (error: unknown) =>
+  error instanceof Error ? error.message : 'Algo ha fallado. Inténtalo otra vez.';

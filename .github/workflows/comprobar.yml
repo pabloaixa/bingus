@@ -1,0 +1,30 @@
+name: Comprobar
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  codigo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run tipos
+      - run: npm test
+      - run: npx expo export -p web
+        env: { RUTA_BASE: /bingus }
+  base-de-datos:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: prueba }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./supabase/tests/probar.sh
+        env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: prueba }
