@@ -3,10 +3,11 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'supabase/**', '.github/workflows/web.yml', '.github/workflows/comprobar.yml']
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: 'apk-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: 'apk-${{ github.ref }}', cancel-in-progress: '${{ github.event_name == ''pull_request'' }}' }
 jobs:
   apk:
     runs-on: ubuntu-latest

@@ -9,9 +9,8 @@ permissions:
   id-token: write
 concurrency: { group: web, cancel-in-progress: true }
 jobs:
-  publicar:
+  compilar:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.web.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -23,5 +22,11 @@ jobs:
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
+  # En un trabajo aparte: justo después de subir el archivo, GitHub a veces aún no lo encuentra.
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.web.outputs.page_url }}' }
+    steps:
       - id: web
         uses: actions/deploy-pages@v4
