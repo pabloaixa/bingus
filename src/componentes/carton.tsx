@@ -1,90 +1,123 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import type { Casilla } from '@/lib/datos';
-import { casillasEnLinea, LADO } from '@/lib/lineas';
-import { color } from '@/lib/tema';
+import type { Casilla, Miembro } from '@/lib/datos';
+import { casillasEnLinea, COLUMNAS } from '@/lib/lineas';
+import { ANCHO_MAXIMO, color, letra } from '@/lib/tema';
 
-type Props = { casillas: Casilla[]; onPulsar?: (casilla: Casilla) => void };
+import { colorDe } from './marcador';
 
-function tamanoLetra(texto: string) {
-  const palabraLarga = Math.max(...texto.split(/\s+/).map((p) => p.length));
-  if (texto.length > 38 || palabraLarga > 11) return 10.5;
-  return texto.length > 20 || palabraLarga > 9 ? 12 : 13.5;
+/** Lo que ocupa una palabra, más o menos, en proporción al tamaño de la letra. */
+const ancho = (palabra: string) =>
+  [...palabra].reduce((suma, l) => suma + (/[iíljtfr.,:;'!¡«»]/.test(l) ? 0.36 : /[mwMWA-Z]/.test(l) ? 0.8 : 0.58), 0);
+
+/** La letra más grande con la que la frase cabe entera, sin partir palabras. */
+function useTamanoLetra() {
+  const { width } = useWindowDimensions();
+  const escala = Math.min(width, ANCHO_MAXIMO) / 390;
+  return (texto: string) => {
+    const palabraLarga = Math.max(...texto.split(/\s+/).map(ancho));
+    const porLargo = texto.length > 44 ? 11.5 : texto.length > 30 ? 12.5 : texto.length > 20 ? 13.5 : 14.5;
+    return Math.min(porLargo, 76 / palabraLarga) * escala;
+  };
 }
 
-export function Carton({ casillas, onPulsar }: Props) {
-  const enLinea = casillasEnLinea(new Set(casillas.filter((c) => c.marcada_en).map((c) => c.posicion)));
-  const filas = Array.from({ length: LADO }, (_, f) => casillas.slice(f * LADO, (f + 1) * LADO));
+const Rejilla = ({ total, casilla }: { total: number; casilla: (posicion: number) => ReactNode }) => (
+  <View style={e.carton}>
+    {Array.from({ length: total / COLUMNAS }, (_, f) => (
+      <View key={f} style={e.fila}>
+        {Array.from({ length: COLUMNAS }, (_, c) => casilla(f * COLUMNAS + c))}
+      </View>
+    ))}
+  </View>
+);
+
+type Props = { casillas: Casilla[]; miembros: Miembro[]; onPulsar?: (casilla: Casilla) => void };
+
+export function Carton({ casillas, miembros, onPulsar }: Props) {
+  const tamano = useTamanoLetra();
+  const enLinea = casillasEnLinea(new Set(casillas.filter((c) => c.marcada_en).map((c) => c.posicion)), casillas.length);
   return (
-    <View style={e.carton}>
-      {filas.map((fila, f) => (
-        <View key={f} style={e.fila}>
-          {fila.map((c) => (
-            <Pressable
-              key={c.posicion}
-              role="checkbox"
-              aria-checked={Boolean(c.marcada_en)}
-              aria-label={c.texto}
-              disabled={!onPulsar}
-              onPress={() => onPulsar?.(c)}
-              style={({ pressed }) => [e.casilla, enLinea.has(c.posicion) && e.enLinea, pressed && e.pulsada]}
-            >
-              {c.marcada_en ? <Mancha posicion={c.posicion} /> : null}
-              <Text style={[e.texto, { fontSize: tamanoLetra(c.texto), lineHeight: tamanoLetra(c.texto) * 1.2 }]}>
-                {c.texto}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ))}
-    </View>
+    <Rejilla
+      total={casillas.length}
+      casilla={(posicion) => {
+        const c = casillas[posicion]!;
+        const fontSize = tamano(c.texto);
+        return (
+          <Pressable
+            key={posicion}
+            role="checkbox"
+            aria-checked={Boolean(c.marcada_en)}
+            aria-label={c.texto}
+            disabled={!onPulsar}
+            onPress={() => onPulsar?.(c)}
+            style={({ pressed }) => [e.casilla, pressed && e.pulsada]}
+          >
+            {c.marcada_en ? (
+              // Una bola del color de quien la marcó, que llena la casilla cuando hay línea.
+              <View
+                style={[
+                  enLinea.has(posicion) ? StyleSheet.absoluteFill : e.bola,
+                  { backgroundColor: colorDe(miembros, c.marcada_por) },
+                ]}
+              />
+            ) : null}
+            <Text style={[e.texto, { fontSize, lineHeight: fontSize * 1.14 }]}>{c.texto}</Text>
+          </Pressable>
+        );
+      }}
+    />
   );
 }
 
-/** La marca del rotulador de bingo: redonda, pero nunca igual dos veces. */
-function Mancha({ posicion: p }: { posicion: number }) {
+type PropsPreparar = { frases: string[]; elegida: number; onElegir: (posicion: number) => void };
+
+/** El cartón mientras el administrador escribe las frases. */
+export function CartonPreparar({ frases, elegida, onElegir }: PropsPreparar) {
+  const tamano = useTamanoLetra();
   return (
-    <View
-      style={[
-        e.mancha,
-        {
-          borderTopLeftRadius: 34 + ((p * 7) % 11),
-          borderBottomRightRadius: 32 + ((p * 5) % 13),
-          transform: [
-            { translateX: ((p * 5) % 7) - 3 },
-            { translateY: ((p * 3) % 9) - 4 },
-            { rotate: `${(p * 47) % 360}deg` },
-          ],
-        },
-      ]}
+    <Rejilla
+      total={frases.length}
+      casilla={(posicion) => {
+        const frase = frases[posicion]!.trim();
+        const fontSize = frase ? tamano(frase) : 20;
+        return (
+          <Pressable
+            key={posicion}
+            role="button"
+            aria-label={`Casilla ${posicion + 1} de ${frases.length}: ${frase || 'vacía'}`}
+            aria-selected={posicion === elegida}
+            onPress={() => onElegir(posicion)}
+            style={[e.casilla, !frase && e.vacia, posicion === elegida && e.elegida]}
+          >
+            <Text style={[e.texto, !frase && posicion !== elegida && e.numero, { fontSize, lineHeight: fontSize * 1.14 }]}>
+              {frase || posicion + 1}
+            </Text>
+          </Pressable>
+        );
+      }}
     />
   );
 }
 
 const e = StyleSheet.create({
-  carton: { backgroundColor: color.tinta, borderRadius: 14, padding: 3, gap: 2, overflow: 'hidden' },
-  fila: { flexDirection: 'row', gap: 2 },
+  carton: { gap: 6 },
+  fila: { flexDirection: 'row', gap: 6 },
   casilla: {
     flex: 1,
-    aspectRatio: 0.86,
+    aspectRatio: 0.78,
     minWidth: 0,
-    padding: 3,
-    borderRadius: 3,
-    backgroundColor: color.papel,
+    paddingHorizontal: 3,
+    borderRadius: 14,
+    backgroundColor: color.gris,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  enLinea: { backgroundColor: color.linea },
-  pulsada: { opacity: 0.8 },
-  texto: { color: color.tinta, fontWeight: '600', textAlign: 'center' },
-  mancha: {
-    position: 'absolute',
-    width: 74,
-    height: 74,
-    borderRadius: 40,
-    backgroundColor: color.mancha,
-    borderWidth: 3,
-    borderColor: 'rgba(217, 30, 107, 0.22)',
-  },
+  pulsada: { opacity: 0.7 },
+  bola: { position: 'absolute', width: '96%', aspectRatio: 1, borderRadius: 999 },
+  vacia: { backgroundColor: color.papel, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.borde },
+  elegida: { backgroundColor: color.amarillo, borderWidth: 0 },
+  texto: { color: color.tinta, fontFamily: letra.semi, textAlign: 'center' },
+  numero: { color: color.suave },
 });

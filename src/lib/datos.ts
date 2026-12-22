@@ -22,6 +22,8 @@ export type Partida = {
 export type PartidaConCasillas = Partida & { casillas: Casilla[] };
 export type ResumenGrupo = { id: string; nombre: string; administrador: string };
 export type Miembro = { id: string; nombre: string };
+/** Un grupo de la lista de inicio, con su partida más reciente. */
+export type GrupoConPartida = ResumenGrupo & { ultima: PartidaConCasillas | null };
 
 export type Grupo = ResumenGrupo & {
   codigo: string;
@@ -52,12 +54,29 @@ const ordenar = (p: PartidaConCasillas): PartidaConCasillas => ({
   casillas: [...p.casillas].sort((a, b) => a.posicion - b.posicion),
 });
 
-export const misGrupos = () =>
-  pedir<ResumenGrupo[]>(supabase.from('grupos').select('id, nombre, administrador').order('creado_en'));
+export async function misGrupos(): Promise<GrupoConPartida[]> {
+  const grupos = await pedir<(ResumenGrupo & { partidas: PartidaConCasillas[] })[]>(
+    supabase
+      .from('grupos')
+      .select(`id, nombre, administrador, partidas (${CON_CASILLAS})`)
+      .order('creado_en')
+      .order('creada_en', { referencedTable: 'partidas', ascending: false })
+      .limit(1, { referencedTable: 'partidas' }),
+  );
+  return grupos.map(({ partidas, ...g }) => ({ ...g, ultima: partidas[0] ?? null }));
+}
 
-type FilaGrupo = ResumenGrupo & {
-  codigo: string;
-  miembros: { usuario_id: string; perfiles: { nombre: string } }[];
+type FilaMiembro = { usuario_id: string; perfiles: { nombre: string } };
+type FilaGrupo = ResumenGrupo & { codigo: string; miembros: FilaMiembro[] };
+
+const aMiembro = (m: FilaMiembro): Miembro => ({ id: m.usuario_id, nombre: m.perfiles.nombre });
+
+/** En orden de llegada: de él depende el color de cada jugador. */
+export const leerMiembros = async (grupo: string): Promise<Miembro[]> => {
+  const filas = await pedir<FilaMiembro[]>(
+    supabase.from('miembros').select('usuario_id, perfiles (nombre)').eq('grupo_id', grupo).order('unido_en'),
+  );
+  return filas.map(aMiembro);
 };
 
 export async function leerGrupo(id: string): Promise<Grupo | null> {
@@ -90,7 +109,7 @@ export async function leerGrupo(id: string): Promise<Grupo | null> {
   if (!grupo) return null;
   return {
     ...grupo,
-    miembros: grupo.miembros.map((m) => ({ id: m.usuario_id, nombre: m.perfiles.nombre })),
+    miembros: grupo.miembros.map(aMiembro),
     ultima: ultimas[0] ? ordenar(ultimas[0]) : null,
     terminadas,
   };

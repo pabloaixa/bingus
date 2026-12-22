@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Boton, Campo, Pantalla, Parrafo, TextoError, Titulo, useAccion } from '@/componentes/basicos';
+import { Boton, Campo, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
 import { Bolas } from '@/componentes/bolas';
 import { supabase } from '@/lib/supabase';
 
@@ -44,7 +44,7 @@ export function Entrar() {
   return (
     <Pantalla>
       <Bolas />
-      <Titulo>{nueva ? 'Crea tu cuenta' : 'Entra en tu cuenta'}</Titulo>
+      <Portada>{nueva ? 'Crea tu cuenta' : 'Entra en tu cuenta'}</Portada>
       {nueva ? (
         <Campo etiqueta="Tu nombre, como lo verá el grupo" value={nombre} onChangeText={setNombre} maxLength={30} autoComplete="name" />
       ) : null}

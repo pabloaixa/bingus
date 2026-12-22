@@ -1,6 +1,6 @@
 # Bingus
 
-Aplicación para crear bingos de frases y jugarlos en grupo. El administrador escribe 16 frases, todos ven el mismo cartón y cualquiera marca las casillas.
+Aplicación para crear bingos de frases y jugarlos en grupo. El administrador escribe 16 frases o más (hasta 60), todos ven el mismo cartón y cualquiera marca las casillas.
 
 ## Usarla
 
@@ -9,7 +9,7 @@ Aplicación para crear bingos de frases y jugarlos en grupo. El administrador es
 
 ## Puesta en marcha (una sola vez)
 
-1. **Supabase.** Crea un proyecto en <https://supabase.com/dashboard>. En *SQL Editor*, pega el contenido de [`supabase/migrations/0001_inicial.sql`](supabase/migrations/0001_inicial.sql) y pulsa *Run*.
+1. **Supabase.** Crea un proyecto en <https://supabase.com/dashboard>. En *SQL Editor*, pega y ejecuta (*Run*), en orden, el contenido de cada archivo de [`supabase/migrations`](supabase/migrations).
 2. **Cuentas sin correo de confirmación.** En *Authentication → Sign In / Providers → Email*, desactiva *Confirm email*. El correo que trae Supabase solo escribe a los miembros del propio proyecto, así que tus amigos nunca recibirían la confirmación.
 3. **Conexión.** Copia `.env.example` como `.env` y pon la *Project URL* y la *Publishable key*. Las dos son públicas. La clave secreta y la contraseña de la base de datos no se suben nunca.
 4. **Web.** En GitHub, *Settings → Pages → Source*: elige *GitHub Actions*.

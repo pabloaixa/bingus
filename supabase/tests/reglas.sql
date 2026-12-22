@@ -47,9 +47,14 @@ select prueba.soy(:ana);
 select public.crear_partida(:'g', 'Navidad', array_fill(''::text, '{16}')) as p \gset
 select prueba.falla(format($$ select public.crear_partida(%L, 'X', array_fill('a'::text, '{16}')) $$, :'g'), 'sin terminar');
 select prueba.falla(format($$ select public.empezar_partida(%L) $$, :'p'), 'Faltan frases');
-select prueba.falla(format($$ select public.guardar_borrador(%L, 'X', '{a,b}') $$, :'p'), '16 casillas');
+select prueba.falla(format($$ select public.guardar_borrador(%L, 'X', '{a,b}') $$, :'p'), 'entre 16 y 60');
+select prueba.falla(format($$ select public.guardar_borrador(%L, 'X', array_fill('a'::text, '{18}')) $$, :'p'), 'filas de 4');
+select prueba.falla(format($$ select public.guardar_borrador(%L, 'X', array_fill('a'::text, '{64}')) $$, :'p'), 'entre 16 y 60');
+select public.guardar_borrador(:'p', 'Navidad', array_fill('a'::text, '{24}'));
+select prueba.ok((select count(*) = 24 from public.casillas), 'el cartón crece');
 select prueba.falla(format($$ select public.guardar_borrador(%L, 'X', array_fill(repeat('a', 61), '{16}')) $$, :'p'), '60 caracteres');
 select public.guardar_borrador(:'p', 'Navidad', (select array_agg('Frase ' || n) from generate_series(1, 16) n));
+select prueba.ok((select count(*) = 16 from public.casillas), 'y vuelve a encoger');
 select prueba.falla(format($$ select public.marcar_casilla(%L, 0, true) $$, :'p'), 'todavía no ha empezado');
 select prueba.soy(:luis);
 select prueba.ok((select count(*) = 0 from public.partidas), 'un jugador no ve el borrador');
@@ -105,6 +110,27 @@ begin
 end $$;
 select public.cerrar_partida(:'q');
 select prueba.ok((select count(*) = 2 from public.partidas where estado = 'terminada'), 'historial');
+
+-- Tercera partida: un cartón largo. Una línea son 4 seguidas, estén donde estén.
+select public.crear_partida(:'g', 'Larga', array_fill('a'::text, '{24}')) as r \gset
+select public.empezar_partida(:'r');
+create temp table casos (l int[], hay boolean);
+insert into casos values
+  ('{20,21,22,23}', true), ('{8,12,16,20}', true), ('{8,13,18,23}', true), ('{11,14,17,20}', true),
+  ('{0,4,8,16}', false), ('{0,4,16,20}', false), ('{2,3,4,5}', false), ('{0,5,10,19}', false);
+do $$
+declare r record; q uuid := (select id from public.partidas where estado = 'activa');
+begin
+  for r in select * from casos loop
+    perform public.marcar_casilla(q, x, true) from unnest(r.l) x;
+    perform prueba.ok((select (linea_en is not null) = r.hay from public.partidas where id = q), 'cartón largo ' || r.l::text);
+    perform public.marcar_casilla(q, x, false) from unnest(r.l) x;
+  end loop;
+end $$;
+select public.marcar_casilla(:'r', n, true) from generate_series(0, 22) n;
+select prueba.ok((select estado = 'activa' from public.partidas where id = :'r'), '23 de 24 no es bingo');
+select public.marcar_casilla(:'r', 23, true);
+select prueba.ok((select final = 'bingo' from public.partidas where id = :'r'), '24 de 24 es bingo');
 
 -- Extraños y escrituras directas
 select prueba.soy(:eva);
