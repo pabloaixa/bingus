@@ -84,7 +84,6 @@ export default function PantallaPerfil() {
       <Formulario>
         <Campo
           etiqueta={t.tuNombre}
-          nota={t.asiTeVeran}
           value={nombre}
           onChangeText={(texto) => {
             setEscrito(texto);
@@ -152,11 +151,12 @@ function Contrasena({ correo, onCerrar, onCambiada }: PropsContrasena) {
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
   const { ocupado, error, ejecutar } = useAccion();
-  const incompleta = !actual || nueva.length < 8;
+  const incompleta = !actual || !nueva;
 
   const guardar = () => {
     if (incompleta) return;
     void ejecutar(async () => {
+      if (nueva.length < 8) throw new Error(t.contrasenaFacil);
       await cambiarContrasena(correo, actual, nueva);
       onCambiada();
     });
@@ -175,7 +175,6 @@ function Contrasena({ correo, onCerrar, onCambiada }: PropsContrasena) {
       />
       <Campo
         etiqueta={t.contrasenaNueva}
-        nota={t.ochoCaracteres}
         value={nueva}
         onChangeText={setNueva}
         secureTextEntry

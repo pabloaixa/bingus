@@ -190,7 +190,7 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
 }
 
 const e = StyleSheet.create({
-  escribir: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  escribir: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   frase: { flex: 1, minWidth: 0 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 });

@@ -27,6 +27,7 @@ import {
   cerrarPartida,
   corregirFrase,
   crearPartida,
+  esAdmin,
   marcarCasilla,
   type Casilla,
   type Grupo,
@@ -69,7 +70,7 @@ type Props = { grupo: Grupo; error: string | null; recargar: () => Promise<void>
 function Contenido({ grupo, error, recargar }: Props) {
   const t = useTextos();
   const yo = useSesion().sesion?.user.id;
-  const soyAdmin = grupo.administrador === yo;
+  const soyAdmin = esAdmin(grupo, yo);
   const nombreDe = (id: string | null) => grupo.miembros.find((m) => m.id === id)?.nombre ?? t.alguien;
   const quien: Quien = (id) => (id === yo ? null : nombreDe(id));
   const { ultima } = grupo;
@@ -139,7 +140,7 @@ function Contenido({ grupo, error, recargar }: Props) {
 
       {!ultima ? <Portada>{soyAdmin ? t.primerBingo : t.esperandoBingo}</Portada> : null}
       {!soyAdmin && ultima?.estado !== 'activa' ? (
-        <Parrafo>{t.sinEmpezar(nombreDe(grupo.administrador))}</Parrafo>
+        <Parrafo>{t.sinEmpezar}</Parrafo>
       ) : null}
       {soyAdmin && ultima?.estado === 'borrador' ? (
         <>

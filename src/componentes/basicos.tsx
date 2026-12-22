@@ -29,7 +29,7 @@ import { mensajeDe } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
 import { ANCHO_MAXIMO, color, COLORES, fondo as fondos, letra } from '@/lib/tema';
 
-import { Entra, muelle, Sacude, suave, Toque, useTono, useValor } from './animaciones';
+import { Entra, muelle, Sacude, suave, Toque, useDesenfoque, useTono, useValor } from './animaciones';
 import { Flotante } from './flotante';
 import { Icono, type NombreIcono } from './iconos';
 
@@ -76,16 +76,18 @@ type PropsPantalla = {
   fijo?: ReactNode;
   /** Los botones principales: quedan abajo, al alcance del pulgar, aunque haya poco contenido. */
   pie?: ReactNode;
+  /** Desenfoca lo que hay, para destacar lo que se le ponga encima. */
+  borrosa?: boolean;
   ref?: Ref<ComponentRef<typeof ScrollView>>;
 };
 
-export function Pantalla({ children, fondo = fondos.jugando, desde, fijo, pie, ref }: PropsPantalla) {
+export function Pantalla({ children, fondo = fondos.jugando, desde, fijo, pie, borrosa = false, ref }: PropsPantalla) {
   const paddingBottom = useMargenInferior();
   const backgroundColor = useTono(fondo, desde);
   return (
     <View style={[e.lleno, e.recorte, { backgroundColor }]}>
       <Stack.Screen options={{ headerStyle: { backgroundColor } }} />
-      <Animated.View style={[e.lleno, useRegreso()]}>
+      <Animated.View style={[e.lleno, useRegreso(), useDesenfoque(borrosa)]}>
         {fijo ? <View style={e.fijo}>{fijo}</View> : null}
         <ScrollView
           ref={ref}
@@ -214,17 +216,27 @@ export function Boton({ texto, onPress, tipo = 'principal', desactivado = false 
 
 type PropsCampo = { etiqueta: string; nota?: string; ref?: Ref<ComponentRef<typeof TextInput>> } & TextInputProps;
 
+/** La etiqueta va dentro de la caja, encima de lo que se escribe, y se queda siempre a la vista. */
 export function Campo({ etiqueta, nota, ...props }: PropsCampo) {
   const sobreBlanco = use(SobreBlanco);
+  const [enfocado, setEnfocado] = useState(false);
   return (
     <View style={e.campo}>
-      <Text style={e.etiqueta}>{etiqueta}</Text>
-      <TextInput
-        aria-label={etiqueta}
-        placeholderTextColor={color.suave}
-        style={[e.entrada, sobreBlanco && e.gris]}
-        {...props}
-      />
+      <View>
+        <TextInput
+          aria-label={etiqueta}
+          placeholderTextColor={color.suave}
+          style={[e.entrada, sobreBlanco && e.gris, enfocado && e.enfocada]}
+          onFocus={() => setEnfocado(true)}
+          onBlur={() => setEnfocado(false)}
+          {...props}
+        />
+        <View style={e.sobreCampo} pointerEvents="none" aria-hidden>
+          <Text style={e.etiqueta} numberOfLines={1}>
+            {etiqueta}
+          </Text>
+        </View>
+      </View>
       {nota ? <Text style={e.nota}>{nota}</Text> : null}
     </View>
   );
@@ -343,12 +355,13 @@ const e = StyleSheet.create({
     gap: 14,
   },
   hoja: { backgroundColor: color.papel, borderRadius: RADIO_HOJA, padding: 18, gap: 10 },
-  formulario: { gap: 20, marginTop: 12 },
+  formulario: { gap: 12, marginTop: 12 },
   gris: { backgroundColor: color.gris },
   // El margen de dentro separa los botones de lo que haya encima cuando no sobra sitio.
   pie: { marginTop: 'auto', paddingTop: 14, gap: 12 },
   fijo: { width: '100%', maxWidth: ANCHO_MAXIMO, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 },
-  portada: { color: color.tinta, fontSize: 46, lineHeight: 49, letterSpacing: -1.8, fontFamily: letra.negrita },
+  // Con menos de 1,2 de interlineado, Android corta por abajo la g, la p y la j.
+  portada: { color: color.tinta, fontSize: 46, lineHeight: 56, letterSpacing: -1.8, fontFamily: letra.negrita },
   titulo: { color: color.tinta, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, fontFamily: letra.negrita },
   centrado: { textAlign: 'center' },
   parrafoSuave: { color: color.suave },
@@ -378,18 +391,24 @@ const e = StyleSheet.create({
   textoDesactivado: { color: 'rgba(12, 12, 12, 0.7)' },
   campo: { gap: 8 },
   nota: { color: color.tinta, fontSize: 14, lineHeight: 19, fontFamily: letra.media, marginTop: -2 },
-  etiqueta: { color: color.tinta, fontSize: 15, fontFamily: letra.semi },
+  sobreCampo: { position: 'absolute', top: 12, left: 20, right: 20 },
+  etiqueta: { color: color.suave, fontSize: 14, lineHeight: 18, fontFamily: letra.media },
   entrada: {
-    minHeight: 54,
-    borderRadius: 18,
+    minHeight: 68,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    outlineWidth: 0,
     backgroundColor: color.papel,
     color: color.tinta,
     // Con menos de 16, Safari amplía la página al escribir.
-    fontSize: 17,
-    fontFamily: letra.media,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    fontSize: 18,
+    fontFamily: letra.semi,
+    paddingHorizontal: 18,
+    paddingTop: 28,
+    paddingBottom: 8,
   },
+  enfocada: { borderColor: color.tinta },
   centrar: {
     flex: 1,
     alignItems: 'center',

@@ -176,10 +176,41 @@ insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/' || :'g'
 select public.cambiar_foto_grupo(:'g', 'grupos/' || :'g' || '/a.jpg');
 select prueba.ok((select foto is not null from public.grupos), 'pone la foto del grupo');
 
+-- Más administradores: los nombra quien creó el grupo, y pueden con los bingos y la foto
+select prueba.soy(:luis);
+select prueba.falla(format($$ select public.cambiar_administrador(%L, %L, true) $$, :'g', :luis), 'Solo quien creó');
+select prueba.falla($$ update public.miembros set es_admin = true $$, 'permission denied');
+select prueba.soy(:ana);
+select prueba.falla(format($$ select public.cambiar_administrador(%L, %L, true) $$, :'g', :eva), 'ya no está');
+select public.crear_partida(:'g', 'De dos', array_fill('a'::text, '{16}')) as d \gset
+select public.cambiar_administrador(:'g', :luis, true);
+select prueba.soy(:luis);
+select prueba.ok((select count(*) = 1 from public.partidas where id = :'d'), 'el nuevo administrador ve el borrador');
+select prueba.ok((select count(*) = 16 from public.casillas where partida_id = :'d'), 'y sus frases');
+select public.guardar_borrador(:'d', 'Entre dos', array_fill('b'::text, '{16}'));
+select public.empezar_partida(:'d');
+select public.corregir_frase(:'d', 0, 'c');
+select public.cerrar_partida(:'d');
+select public.crear_partida(:'g', 'De Luis', array_fill('a'::text, '{16}')) as l \gset
+select public.cambiar_foto_grupo(:'g', 'grupos/' || :'g' || '/b.jpg');
+insert into storage.objects (bucket_id, name) values ('fotos', 'grupos/' || :'g' || '/b.jpg');
+select prueba.falla(format($$ select public.cambiar_administrador(%L, %L, true) $$, :'g', :luis), 'Solo quien creó');
+select prueba.falla(format($$ select public.eliminar_grupo(%L) $$, :'g'), 'Solo quien creó');
+select prueba.soy(:eva);
+select prueba.falla(format($$ select public.cambiar_administrador(%L, %L, false) $$, :'g', :luis), 'Solo quien creó');
+select prueba.soy(:ana);
+select public.cambiar_administrador(:'g', :luis, false);
+select prueba.soy(:luis);
+select prueba.ok((select count(*) = 0 from public.partidas where id = :'l'), 'al dejar de serlo no ve el borrador');
+select prueba.falla(format($$ select public.empezar_partida(%L) $$, :'l'), 'Solo el administrador');
+select prueba.falla(format($$ select public.cambiar_foto_grupo(%L, null) $$, :'g'), 'Solo el administrador');
+select prueba.soy(:ana);
+select public.cambiar_administrador(:'g', :luis, true);
+
 -- Salir y eliminar
 select prueba.falla(format($$ select public.salir_de_grupo(%L) $$, :'g'), 'tienes que eliminarlo');
 select prueba.soy(:luis);
-select prueba.falla(format($$ select public.eliminar_grupo(%L) $$, :'g'), 'Solo el administrador');
+select prueba.falla(format($$ select public.eliminar_grupo(%L) $$, :'g'), 'Solo quien creó');
 select public.salir_de_grupo(:'g');
 select prueba.ok((select count(*) = 0 from public.grupos), 'quien sale deja de ver el grupo');
 select prueba.soy(:eva);
@@ -203,4 +234,5 @@ select prueba.ok((select count(*) = 0 from public.grupos) and (select count(*) =
 set role anon;
 select prueba.falla($$ select * from public.grupos $$, 'permission denied');
 select prueba.falla($$ select public.crear_grupo('x') $$, 'permission denied');
+select prueba.falla($$ select public.cambiar_administrador(null, null, true) $$, 'permission denied');
 \echo TODO CORRECTO

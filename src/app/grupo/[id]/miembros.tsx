@@ -1,21 +1,33 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Entra, Toque } from '@/componentes/animaciones';
 import { Presencia } from '@/componentes/flotante';
 import { Avatar, AvatarEditable } from '@/componentes/avatar';
-import { Boton, Cargando, Hoja, Pantalla, TextoError, Titulo, useAccion } from '@/componentes/basicos';
+import {
+  Boton,
+  Cargando,
+  Hoja,
+  Opcion,
+  Pantalla,
+  RADIO_HOJA,
+  TextoError,
+  Titulo,
+  useAccion,
+} from '@/componentes/basicos';
 import { Codigo } from '@/componentes/codigo';
 import { DejarGrupo } from '@/componentes/dejar-grupo';
 import { Icono } from '@/componentes/iconos';
 import { colorDe } from '@/componentes/marcador';
-import { cambiarFotoGrupo } from '@/lib/datos';
+import { MenuGrupo, Pulsable, type Sitio } from '@/componentes/menu-grupo';
+import { cambiarAdministrador, cambiarFotoGrupo, esAdmin, type Miembro } from '@/lib/datos';
 import { borrarFoto, subirFoto, type FotoLista } from '@/lib/fotos';
 import { useTextos } from '@/lib/idioma';
 import { invitar } from '@/lib/invitacion';
 import { useSesion } from '@/lib/sesion';
 import { color, letra } from '@/lib/tema';
+import { papelDe } from '@/lib/textos';
 import { useGrupo } from '@/lib/usar-grupo';
 
 export default function PantallaMiembros() {
@@ -23,6 +35,7 @@ export default function PantallaMiembros() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const yo = useSesion().sesion?.user.id;
   const { grupo, error, recargar } = useGrupo(id);
+  const [menu, setMenu] = useState<{ miembro: Miembro; sitio: Sitio; tarjeta: ReactNode }>();
   const [dejando, setDejando] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const accion = useAccion();
@@ -36,7 +49,7 @@ export default function PantallaMiembros() {
       </Pantalla>
     );
   }
-  const soyAdmin = grupo.administrador === yo;
+  const soyCreador = grupo.administrador === yo;
   const foto = { nombre: grupo.nombre, foto: grupo.foto, lado: 104 };
 
   const cambiarFoto = async (nueva: FotoLista | null) => {
@@ -45,11 +58,14 @@ export default function PantallaMiembros() {
     await borrarFoto(grupo.foto);
   };
 
-  const detalle = (m: { id: string }) => {
-    const creador = m.id === grupo.administrador;
-    if (m.id === yo) return creador ? t.creasteElGrupo : t.tu;
-    return creador ? t.creoElGrupo : t.miembro;
-  };
+  const abrir = (m: Miembro) =>
+    router.push({ pathname: '/grupo/[id]/persona', params: { id, usuario: m.id, tono: String(m.color ?? -1) } });
+
+  const cambiarPapel = (m: Miembro) =>
+    accion.ejecutar(async () => {
+      await cambiarAdministrador(id, m.id, !m.admin);
+      await recargar();
+    });
 
   return (
     <Pantalla
@@ -62,7 +78,7 @@ export default function PantallaMiembros() {
             }
           />
           <Boton
-            texto={soyAdmin ? t.eliminarGrupo : t.salirGrupo}
+            texto={soyCreador ? t.eliminarGrupo : t.salirGrupo}
             tipo="enlacePeligro"
             onPress={() => setDejando(true)}
           />
@@ -70,7 +86,7 @@ export default function PantallaMiembros() {
       }
     >
       <Stack.Screen options={{ title: grupo.nombre, headerTitle: '' }} />
-      {soyAdmin ? (
+      {esAdmin(grupo, yo) ? (
         <AvatarEditable {...foto} titulo={t.fotoDelGrupo} onCambiar={cambiarFoto} />
       ) : (
         <Entra modo="saltar" style={e.centro}>
@@ -94,43 +110,67 @@ export default function PantallaMiembros() {
             <Text style={e.textoCambiar}>{t.cambiarColor}</Text>
           </Toque>
         </View>
-        {grupo.miembros.map((m, i) => (
-          <Entra key={m.id} orden={3 + i} style={i > 0 && e.conRaya}>
-            <Toque
-              role="link"
-              hundir={0.98}
-              style={e.fila}
-              onPress={() =>
-                router.push({
-                  pathname: '/grupo/[id]/persona',
-                  params: { id, usuario: m.id, tono: String(m.color ?? -1) },
-                })
-              }
-            >
-              <Avatar
-                nombre={m.nombre}
-                foto={m.foto}
-                lado={44}
-                tono={colorDe(grupo.miembros, m.id)}
-                aro={colorDe(grupo.miembros, m.id)}
-              />
+        {grupo.miembros.map((m, i) => {
+          const tono = colorDe(grupo.miembros, m.id);
+          const forma = [e.enHoja, i > 0 && e.conRaya, i === grupo.miembros.length - 1 && e.ultima];
+          const fila = (
+            <View style={e.fila}>
+              <Avatar nombre={m.nombre} foto={m.foto} lado={44} tono={tono} aro={tono} />
               <View style={e.textos}>
                 <Text style={e.nombre}>{m.nombre}</Text>
-                <Text style={e.nota}>{detalle(m)}</Text>
+                <Text style={e.nota}>{papelDe(t, m, grupo.administrador, yo)}</Text>
               </View>
+              {m.admin || m.id === grupo.administrador ? <Icono nombre="corona" lado={20} /> : null}
               <Icono nombre="flecha" tono={color.borde} lado={20} />
-            </Toque>
-          </Entra>
-        ))}
+            </View>
+          );
+          const abrirMenu = (sitio: Sitio) =>
+            setMenu({ miembro: m, sitio, tarjeta: <View style={forma}>{fila}</View> });
+          return (
+            <Entra key={m.id} orden={3 + i} style={e.hastaElBorde}>
+              <Pulsable
+                opciones={t.opcionesDe(m.nombre)}
+                onPress={() => abrir(m)}
+                onMantener={soyCreador && m.id !== yo ? abrirMenu : undefined}
+                estilo={forma}
+              >
+                {fila}
+              </Pulsable>
+            </Entra>
+          );
+        })}
       </Hoja>
       <Hoja estilo={e.codigo} orden={3}>
         <Codigo codigo={grupo.codigo} />
       </Hoja>
       <Presencia>
+        {menu ? (
+          <MenuGrupo sitio={menu.sitio} tarjeta={menu.tarjeta} onCerrar={() => setMenu(undefined)}>
+            <Opcion
+              icono="persona"
+              texto={t.verPerfil}
+              onPress={() => {
+                setMenu(undefined);
+                abrir(menu.miembro);
+              }}
+            />
+            <Opcion
+              icono="corona"
+              texto={menu.miembro.admin ? t.quitarAdmin : t.hacerAdmin}
+              ultima
+              onPress={() => {
+                setMenu(undefined);
+                void cambiarPapel(menu.miembro);
+              }}
+            />
+          </MenuGrupo>
+        ) : null}
+      </Presencia>
+      <Presencia>
         {dejando ? (
           <DejarGrupo
             grupo={grupo}
-            soyAdmin={soyAdmin}
+            soyCreador={soyCreador}
             onCerrar={() => setDejando(false)}
             onHecho={() => router.dismissTo('/')}
           />
@@ -145,19 +185,23 @@ const e = StyleSheet.create({
   grupo: {
     color: color.tinta,
     fontSize: 30,
-    lineHeight: 35,
+    lineHeight: 37,
     letterSpacing: -0.9,
     fontFamily: letra.negrita,
     textAlign: 'center',
   },
-  lista: { paddingBottom: 6, gap: 4 },
-  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  lista: { paddingBottom: 0, gap: 0 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 4 },
+  // La fila llega hasta los bordes de la hoja, para que al levantarla tenga su misma forma.
+  hastaElBorde: { marginHorizontal: -18 },
+  enHoja: { backgroundColor: color.papel, paddingHorizontal: 18 },
+  ultima: { paddingBottom: 6, borderBottomLeftRadius: RADIO_HOJA, borderBottomRightRadius: RADIO_HOJA },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68 },
   conRaya: { borderTopWidth: 1, borderTopColor: color.raya },
   textos: { flex: 1, minWidth: 0 },
   nombre: { color: color.tinta, fontSize: 17, lineHeight: 22, fontFamily: letra.semi },
   nota: { color: color.suave, fontSize: 15, lineHeight: 20, fontFamily: letra.media },
-  codigo: { paddingVertical: 10 },
+  codigo: { paddingVertical: 14 },
   cambiar: {
     minHeight: 40,
     justifyContent: 'center',

@@ -58,7 +58,7 @@ export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver
   const [repetida, setRepetida] = useState('');
   const [porConfirmar, setPorConfirmar] = useState(false);
   const { ocupado, error, ejecutar } = useAccion();
-  const incompleto = !nombre.trim() || !correo.trim() || clave.length < 8 || !repetida;
+  const incompleto = !nombre.trim() || !correo.trim() || !clave || !repetida;
 
   // El botón de atrás de Android vuelve a entrar en lugar de cerrar la app.
   useEffect(() => {
@@ -73,6 +73,7 @@ export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver
   const enviar = () => {
     if (incompleto) return;
     void ejecutar(async () => {
+      if (clave.length < 8) throw new Error(t.contrasenaFacil);
       if (clave !== repetida) throw new Error(t.contrasenasDistintas);
       const respuesta = await supabase.auth.signUp({
         email: correo.trim(),
@@ -97,7 +98,6 @@ export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver
       <Formulario>
         <Campo
           etiqueta={t.tuNombre}
-          nota={t.asiTeVeran}
           value={nombre}
           onChangeText={setNombre}
           maxLength={30}
@@ -106,7 +106,6 @@ export function CrearCuenta({ correo, setCorreo, onVolver }: Correo & { onVolver
         <CampoCorreo correo={correo} setCorreo={setCorreo} />
         <Campo
           etiqueta={t.contrasena}
-          nota={t.ochoCaracteres}
           value={clave}
           onChangeText={setClave}
           secureTextEntry
