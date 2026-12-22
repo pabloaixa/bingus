@@ -24,8 +24,9 @@ export type PartidaConCasillas = Partida & { casillas: Casilla[] };
 export type Perfil = { nombre: string; foto: string | null };
 /** El color es una posición de COLORES; está vacío mientras la persona no lo ha elegido. */
 export type ConColor = { id: string; color: number | null };
-export type Miembro = Perfil & ConColor;
-export type ResumenGrupo = { id: string; nombre: string; foto: string | null; administrador: string };
+/** `admin` es quien lo es sin haber creado el grupo. */
+export type Miembro = Perfil & ConColor & { admin: boolean };
+export type ResumenGrupo = { id: string; nombre: string; foto: string | null; /** Quien lo creó. */ administrador: string };
 /** Un grupo de la lista de inicio, con su partida más reciente. */
 export type GrupoConPartida = ResumenGrupo & { miembros: ConColor[]; ultima: PartidaConCasillas | null };
 
@@ -39,7 +40,8 @@ export type Grupo = ResumenGrupo & {
 
 /** Alguien de un grupo, con lo que ha hecho en él. */
 export type Persona = Miembro & {
-  creador: boolean;
+  /** Quien creó el grupo. */
+  creador: string;
   desde: string;
   marcadas: number;
   lineas: number;
@@ -50,7 +52,7 @@ export type Persona = Miembro & {
 
 const PARTIDA = 'id, grupo_id, titulo, estado, final, linea_en, linea_por, bingo_por, terminada_en';
 const GRUPO = 'id, nombre, foto, administrador';
-const MIEMBRO = 'usuario_id, color, perfiles (nombre, foto)';
+const MIEMBRO = 'usuario_id, color, es_admin, perfiles (nombre, foto)';
 const CON_CASILLAS = `${PARTIDA}, casillas (posicion, texto, marcada_por, marcada_en)`;
 
 type Respuesta = { data: unknown; error: { message: string; code?: string } | null };
@@ -90,10 +92,19 @@ export async function misGrupos(): Promise<GrupoConPartida[]> {
   }));
 }
 
-type FilaMiembro = FilaColor & { perfiles: Perfil };
+type FilaMiembro = FilaColor & { es_admin: boolean; perfiles: Perfil };
 type FilaGrupo = ResumenGrupo & { codigo: string; miembros: FilaMiembro[] };
 
-const aMiembro = (m: FilaMiembro): Miembro => ({ id: m.usuario_id, color: m.color, ...m.perfiles });
+const aMiembro = (m: FilaMiembro): Miembro => ({
+  id: m.usuario_id,
+  color: m.color,
+  admin: m.es_admin,
+  ...m.perfiles,
+});
+
+/** Puede preparar y dirigir los bingos: quien creó el grupo y aquellos a quienes haya hecho administradores. */
+export const esAdmin = (grupo: Grupo, usuario?: string) =>
+  grupo.administrador === usuario || grupo.miembros.some((m) => m.id === usuario && m.admin);
 
 /** En orden de llegada. */
 export const leerMiembros = async (grupo: string): Promise<Miembro[]> => {
@@ -182,7 +193,7 @@ export async function leerPersona(grupo: string, usuario: string): Promise<Perso
   if (!miembro) return null;
   return {
     ...aMiembro(miembro),
-    creador: miembro.grupos.administrador === usuario,
+    creador: miembro.grupos.administrador,
     desde: miembro.unido_en,
     marcadas: casillas.length,
     lineas: partidas.filter((p) => p.linea_por === usuario).length,
@@ -206,6 +217,8 @@ export const unirseAGrupo = (codigo: string) => llamar<string>('unirse_a_grupo',
 export const elegirColor = (grupo: string, color: number) => llamar('elegir_color', { p_grupo: grupo, p_color: color });
 export const salirDeGrupo = (grupo: string) => llamar('salir_de_grupo', { p_grupo: grupo });
 export const eliminarGrupo = (grupo: string) => llamar('eliminar_grupo', { p_grupo: grupo });
+export const cambiarAdministrador = (grupo: string, usuario: string, admin: boolean) =>
+  llamar('cambiar_administrador', { p_grupo: grupo, p_usuario: usuario, p_admin: admin });
 export const cambiarNombre = (nombre: string) => llamar('cambiar_nombre', { p_nombre: nombre });
 export const cambiarFotoPerfil = (foto: string | null) => llamar('cambiar_foto_perfil', { p_foto: foto });
 export const cambiarFotoGrupo = (grupo: string, foto: string | null) =>

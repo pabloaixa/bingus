@@ -8,10 +8,10 @@ import { Flotante } from './flotante';
 
 type Props = { nombre: string; foto: string; onCerrar: () => void };
 
-/** Una foto entera, sin recortar en redondo. Se cierra al tocar en cualquier sitio. */
+/** Una foto de perfil en grande. Se cierra al tocar en cualquier sitio. */
 export function FotoGrande({ nombre, foto, onCerrar }: Props) {
   const { width, height } = useWindowDimensions();
-  const lado = Math.min(width - 32, height - 160, 480);
+  const lado = Math.min(width - 48, height - 160, 420);
   return (
     <Flotante entera onCerrar={onCerrar}>
       {(v) => (
@@ -23,7 +23,7 @@ export function FotoGrande({ nombre, foto, onCerrar }: Props) {
             }}
           >
             <Toque onPress={onCerrar} hundir={0.98} role="img" aria-label={nombre}>
-              <Image source={{ uri: direccionDe(foto) }} style={[e.foto, { width: lado, height: lado }]} />
+              <Image source={{ uri: direccionDe(foto) }} style={[e.foto, { width: lado, height: lado, borderRadius: lado / 2 }]} />
             </Toque>
           </Animated.View>
         </View>
@@ -34,5 +34,5 @@ export function FotoGrande({ nombre, foto, onCerrar }: Props) {
 
 const e = StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  foto: { borderRadius: 28, backgroundColor: color.raya },
+  foto: { backgroundColor: color.raya },
 });

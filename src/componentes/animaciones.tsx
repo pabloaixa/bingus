@@ -188,7 +188,16 @@ export function Toque({ style, hundir = 0.96, ...props }: PropsToque) {
   );
 }
 
-const DURACION_TONO = 320;
+/** Llama en cada cuadro con cuánto se ha avanzado, de 0 a 1. Devuelve cómo pararlo. */
+function avanzar(duracion: number, poner: (t: number) => void) {
+  const inicio = Date.now();
+  let cuadro = requestAnimationFrame(function paso() {
+    const t = quieto ? 1 : Math.min(1, (Date.now() - inicio) / duracion);
+    poner(t);
+    if (t < 1) cuadro = requestAnimationFrame(paso);
+  });
+  return () => cancelAnimationFrame(cuadro);
+}
 
 /** El color de fondo, que pasa poco a poco del anterior al nuevo. */
 export function useTono(destino: string, desde = destino) {
@@ -197,17 +206,28 @@ export function useTono(destino: string, desde = destino) {
   useEffect(() => {
     const origen = actual.current;
     if (origen === destino) return;
-    const inicio = Date.now();
-    const poner = (t: number) => {
+    return avanzar(320, (t) => {
       actual.current = t < 1 ? mezclarColor(origen, destino, Easing.out(Easing.quad)(t)) : destino;
       setTono(actual.current);
-    };
-    let cuadro = requestAnimationFrame(function paso() {
-      const t = quieto ? 1 : Math.min(1, (Date.now() - inicio) / DURACION_TONO);
-      poner(t);
-      if (t < 1) cuadro = requestAnimationFrame(paso);
     });
-    return () => cancelAnimationFrame(cuadro);
   }, [destino]);
   return tono;
+}
+
+const DESENFOQUE = 14;
+
+/** Desenfoca poco a poco. Android solo sabe hacerlo desde la versión 12: en las anteriores no se nota. */
+export function useDesenfoque(activo: boolean): ViewStyle | undefined {
+  const [radio, setRadio] = useState(0);
+  const actual = useRef(0);
+  useEffect(() => {
+    const origen = actual.current;
+    const destino = activo ? DESENFOQUE : 0;
+    if (origen === destino) return;
+    return avanzar(200, (t) => {
+      actual.current = origen + (destino - origen) * t;
+      setRadio(actual.current);
+    });
+  }, [activo]);
+  return radio > 0 ? { filter: `blur(${radio}px)` } : undefined;
 }

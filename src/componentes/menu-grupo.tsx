@@ -1,17 +1,59 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { color } from '@/lib/tema';
 
+import { muelle, Toque, useValor } from './animaciones';
 import { Flotante } from './flotante';
 
 export type Sitio = { x: number; y: number; ancho: number; alto: number };
 
 /** Dónde está una vista en la ventana, para levantarla sobre las demás. */
-export const medir = (vista: ComponentRef<typeof View> | null, hecho: (sitio: Sitio) => void) =>
+const medir = (vista: ComponentRef<typeof View> | null, hecho: (sitio: Sitio) => void) =>
   vista?.measureInWindow((x, y, ancho, alto) => hecho({ x, y, ancho, alto }));
 
 const HUECO = 10;
+/** Cuánto se encoge lo que se mantiene pulsado. */
+const HUNDIDO = 0.97;
+
+type PropsPulsable = {
+  /** Cómo se llama el menú, para quien usa un lector de pantalla. */
+  opciones: string;
+  onPress: () => void;
+  /** Sin esto no hay menú. */
+  onMantener?: (sitio: Sitio) => void;
+  estilo?: StyleProp<ViewStyle>;
+  children: ReactNode;
+};
+
+/** Al tocarlo se abre; al mantenerlo pulsado, sale su menú. */
+export function Pulsable({ opciones, onPress, onMantener, estilo, children }: PropsPulsable) {
+  const vista = useRef<ComponentRef<typeof View>>(null);
+  const mantener = onMantener && (() => medir(vista.current, onMantener));
+  return (
+    // Se mide lo de fuera, que no cambia de tamaño al hundirse.
+    <View ref={vista} style={[e.pulsable, estilo]}>
+      <Toque
+        role="link"
+        hundir={HUNDIDO}
+        onPress={onPress}
+        onLongPress={mantener}
+        delayLongPress={400}
+        accessibilityActions={mantener && [{ name: 'longpress', label: opciones }]}
+        onAccessibilityAction={mantener}
+      >
+        {children}
+      </Toque>
+    </View>
+  );
+}
+
+/** Aparece tan encogida como estaba la original bajo el dedo, y desde ahí se levanta. */
+function Copia({ children }: { children: ReactNode }) {
+  const scale = useValor(HUNDIDO);
+  useEffect(() => muelle(scale, 1, { rebote: true }).start(), [scale]);
+  return <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>;
+}
 
 type Props = {
   sitio: Sitio;
@@ -48,7 +90,7 @@ export function MenuGrupo({ sitio, tarjeta, children, onCerrar }: Props) {
               style={[e.tarjeta, { top: arriba, left: izquierda, width: sitio.ancho, height: sitio.alto }]}
               pointerEvents="none"
             >
-              {tarjeta}
+              <Copia>{tarjeta}</Copia>
             </View>
           ) : null}
           <Animated.View
@@ -78,6 +120,8 @@ export function MenuGrupo({ sitio, tarjeta, children, onCerrar }: Props) {
 }
 
 const e = StyleSheet.create({
+  // Sin esto, al mantener pulsado en la web se selecciona el texto.
+  pulsable: { userSelect: 'none' } as ViewStyle,
   tarjeta: { position: 'absolute' },
   menu: { position: 'absolute', backgroundColor: color.papel, borderRadius: 22, paddingHorizontal: 20 },
 });

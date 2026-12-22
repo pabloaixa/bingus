@@ -4,14 +4,14 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Entra, Toque } from '@/componentes/animaciones';
 import { Avatar } from '@/componentes/avatar';
-import { Boton, Hoja, Pantalla, TextoError, Titulo } from '@/componentes/basicos';
+import { Boton, Hoja, Pantalla, TextoError, Titulo, useAccion } from '@/componentes/basicos';
 import { Presencia } from '@/componentes/flotante';
 import { FotoGrande } from '@/componentes/foto-grande';
-import { leerPersona, mensajeDe, type Persona } from '@/lib/datos';
+import { cambiarAdministrador, leerPersona, mensajeDe, type Persona } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
 import { useSesion } from '@/lib/sesion';
 import { color, COLORES, letra, SIN_JUGADOR } from '@/lib/tema';
-import { fechaCorta } from '@/lib/textos';
+import { fechaCorta, papelDe } from '@/lib/textos';
 
 /** El perfil de alguien del grupo, sobre el color con que juega en él. */
 export default function PantallaPersona() {
@@ -22,17 +22,23 @@ export default function PantallaPersona() {
   const [persona, setPersona] = useState<Persona | null>();
   const [error, setError] = useState<string | null>(null);
   const [ampliada, setAmpliada] = useState(false);
+  const accion = useAccion();
 
-  useFocusEffect(
-    useCallback(() => {
+  const leer = useCallback(
+    () =>
       leerPersona(id, usuario).then(
         (leida) => {
           setPersona(leida);
           setError(null);
         },
         (e) => setError(mensajeDe(e)),
-      );
-    }, [id, usuario]),
+      ),
+    [id, usuario],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      void leer();
+    }, [leer]),
   );
 
   const fondo = COLORES[persona ? (persona.color ?? -1) : Number(tono ?? -1)] ?? SIN_JUGADOR;
@@ -48,7 +54,11 @@ export default function PantallaPersona() {
     );
   }
 
-  const papel = persona.creador ? (soyYo ? t.creasteElGrupo : t.creoElGrupo) : soyYo ? t.tu : t.miembro;
+  const cambiarPapel = () =>
+    accion.ejecutar(async () => {
+      await cambiarAdministrador(id, usuario, !persona.admin);
+      await leer();
+    });
   const cifras = [
     [persona.marcadas, t.frasesMarcadas(persona.marcadas)],
     [persona.lineas, t.lineasHechas(persona.lineas)],
@@ -58,9 +68,29 @@ export default function PantallaPersona() {
   return (
     <Pantalla
       fondo={fondo}
-      pie={soyYo ? <Boton texto={t.editarPerfil} onPress={() => router.push('/perfil')} /> : null}
+      borrosa={ampliada}
+      pie={
+        soyYo ? (
+          <Boton texto={t.editarPerfil} onPress={() => router.push('/perfil')} />
+        ) : persona.creador === yo ? (
+          <Boton
+            texto={persona.admin ? t.quitarAdmin : t.hacerAdmin}
+            tipo="secundario"
+            onPress={() => void cambiarPapel()}
+            desactivado={accion.ocupado}
+          />
+        ) : null
+      }
     >
-      <Stack.Screen options={{ title: persona.nombre, headerTitle: '' }} />
+      <Stack.Screen
+        options={{
+          title: persona.nombre,
+          headerTitle: '',
+          // La flecha no se puede difuminar: mientras se ve la foto, se quita.
+          headerBackVisible: !ampliada,
+          headerLeft: ampliada ? () => null : undefined,
+        }}
+      />
       <Entra modo="saltar" style={e.centro}>
         <Toque
           role={persona.foto ? 'button' : undefined}
@@ -75,9 +105,9 @@ export default function PantallaPersona() {
         <Text style={e.nombre} role="heading">
           {persona.nombre}
         </Text>
-        <Text style={e.papel}>{papel}</Text>
+        <Text style={e.papel}>{papelDe(t, persona, persona.creador, yo)}</Text>
       </Entra>
-      <TextoError>{error}</TextoError>
+      <TextoError>{error ?? accion.error}</TextoError>
       <Hoja estilo={e.hoja}>
         <View style={e.cifras}>
           {cifras.map(([n, texto]) => (
@@ -117,7 +147,7 @@ const e = StyleSheet.create({
   nombre: {
     color: color.tinta,
     fontSize: 40,
-    lineHeight: 45,
+    lineHeight: 48,
     letterSpacing: -1.4,
     fontFamily: letra.negrita,
     textAlign: 'center',
@@ -126,7 +156,7 @@ const e = StyleSheet.create({
   hoja: { marginTop: 8, paddingBottom: 4, gap: 14 },
   cifras: { flexDirection: 'row', gap: 8 },
   cifra: { flex: 1, alignItems: 'center' },
-  numero: { color: color.tinta, fontSize: 40, lineHeight: 45, letterSpacing: -1.4, fontFamily: letra.negrita },
+  numero: { color: color.tinta, fontSize: 40, lineHeight: 48, letterSpacing: -1.4, fontFamily: letra.negrita },
   nota: { color: color.suave, fontSize: 14, lineHeight: 18, fontFamily: letra.media, textAlign: 'center' },
   desde: {
     flexDirection: 'row',

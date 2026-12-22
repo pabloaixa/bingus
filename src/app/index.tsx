@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Entra, Sale, Toque } from '@/componentes/animaciones';
 import { Presencia } from '@/componentes/flotante';
@@ -10,7 +10,7 @@ import { DejarGrupo } from '@/componentes/dejar-grupo';
 import { ElegirIdioma } from '@/componentes/elegir-idioma';
 import { CrearCuenta, Entrar } from '@/componentes/entrar';
 import { Numero } from '@/componentes/marcador';
-import { medir, MenuGrupo, type Sitio } from '@/componentes/menu-grupo';
+import { MenuGrupo, Pulsable, type Sitio } from '@/componentes/menu-grupo';
 import { MiniCarton } from '@/componentes/mini-carton';
 import { Paso } from '@/componentes/paso';
 import { mensajeDe, misGrupos, type GrupoConPartida, type PartidaConCasillas } from '@/lib/datos';
@@ -137,7 +137,7 @@ function MisGrupos({ codigo }: { codigo?: string }) {
         return (
           <Entra key={g.id} orden={1 + i}>
             <Sale fuera={g.id === yendose} hueco={14} onFin={seFue}>
-              <Pulsable grupo={g} onMantener={menuDe(g, tarjeta)}>
+              <Pulsable opciones={t.opcionesDe(g.nombre)} onPress={() => abrir(g.id)} onMantener={menuDe(g, tarjeta)}>
                 {tarjeta}
               </Pulsable>
             </Sale>
@@ -152,7 +152,12 @@ function MisGrupos({ codigo }: { codigo?: string }) {
             const forma = [e.enHoja, i === 0 ? e.primera : e.conRaya, i === otros.length - 1 && e.ultima];
             return (
               <Sale key={g.id} fuera={g.id === yendose} onFin={seFue}>
-                <Pulsable grupo={g} onMantener={menuDe(g, <View style={forma}>{fila}</View>)} estilo={forma}>
+                <Pulsable
+                  opciones={t.opcionesDe(g.nombre)}
+                  onPress={() => abrir(g.id)}
+                  onMantener={menuDe(g, <View style={forma}>{fila}</View>)}
+                  estilo={forma}
+                >
                   {fila}
                 </Pulsable>
               </Sale>
@@ -189,7 +194,7 @@ function MisGrupos({ codigo }: { codigo?: string }) {
         {dejando ? (
           <DejarGrupo
             grupo={dejando}
-            soyAdmin={dejando.administrador === yo}
+            soyCreador={dejando.administrador === yo}
             onCerrar={() => setDejando(undefined)}
             onHecho={() => {
               setYendose(dejando.id);
@@ -199,36 +204,6 @@ function MisGrupos({ codigo }: { codigo?: string }) {
         ) : null}
       </Presencia>
     </Pantalla>
-  );
-}
-
-type PropsPulsable = {
-  grupo: GrupoConPartida;
-  onMantener: (sitio: Sitio) => void;
-  estilo?: StyleProp<ViewStyle>;
-  children: ReactNode;
-};
-
-/** Al tocar se abre el grupo; al mantener pulsado, sus opciones. */
-function Pulsable({ grupo, onMantener, estilo, children }: PropsPulsable) {
-  const t = useTextos();
-  const vista = useRef<ComponentRef<typeof View>>(null);
-  const mantener = () => medir(vista.current, onMantener);
-  return (
-    // Se mide lo de fuera, que no cambia de tamaño al hundirse.
-    <View ref={vista} style={[e.pulsable, estilo]}>
-      <Toque
-        role="link"
-        hundir={0.97}
-        onPress={() => abrir(grupo.id)}
-        onLongPress={mantener}
-        delayLongPress={400}
-        accessibilityActions={[{ name: 'longpress', label: t.opcionesDe(grupo.nombre) }]}
-        onAccessibilityAction={mantener}
-      >
-        {children}
-      </Toque>
-    </View>
   );
 }
 
@@ -271,8 +246,6 @@ const e = StyleSheet.create({
   idioma: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
   textoIdioma: { color: color.tinta, fontSize: 16, fontFamily: letra.semi },
   cuenta: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
-  // Sin esto, al mantener pulsado en la web se selecciona el texto.
-  pulsable: { userSelect: 'none' } as ViewStyle,
   textos: { flex: 1, minWidth: 0 },
   enJuego: { gap: 8, padding: 18, borderRadius: RADIO_HOJA, backgroundColor: color.papel },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
