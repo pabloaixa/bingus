@@ -2,7 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { Boton, Campo, Pantalla, Parrafo, TextoError, useAccion } from '@/componentes/basicos';
+import { Piramide } from '@/componentes/piramide';
 import { unirseAGrupo } from '@/lib/datos';
+import { COLORES } from '@/lib/tema';
 
 export default function Unirse() {
   const { codigo: inicial } = useLocalSearchParams<{ codigo?: string }>();
@@ -16,7 +18,8 @@ export default function Unirse() {
     });
 
   return (
-    <Pantalla>
+    <Pantalla pie={<Boton texto="Unirme al grupo" onPress={unirse} desactivado={ocupado || !codigo.trim()} />}>
+      <Piramide fondo={COLORES[1]} />
       <Parrafo>Pide el código a alguien del grupo: tiene 8 letras y números.</Parrafo>
       <Campo
         etiqueta="Código del grupo"
@@ -28,7 +31,6 @@ export default function Unirse() {
         onSubmitEditing={unirse}
       />
       <TextoError>{error}</TextoError>
-      <Boton texto="Unirme al grupo" onPress={unirse} desactivado={ocupado || !codigo.trim()} />
     </Pantalla>
   );
 }

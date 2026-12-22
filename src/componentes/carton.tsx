@@ -70,7 +70,7 @@ export function Carton({ casillas, miembros, onPulsar }: Props) {
   );
 }
 
-type PropsPreparar = { frases: string[]; elegida: number; onElegir: (posicion: number) => void };
+type PropsPreparar = { frases: string[]; elegida?: number; onElegir: (posicion: number) => void };
 
 /** El cartón mientras el administrador escribe las frases. */
 export function CartonPreparar({ frases, elegida, onElegir }: PropsPreparar) {

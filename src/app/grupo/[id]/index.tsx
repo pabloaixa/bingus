@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Boton, Campo, Cargando, Dialogo, Pantalla, Parrafo, TextoError, Titulo, useAccion } from '@/componentes/basicos';
 import { Bolas } from '@/componentes/bolas';
-import { Carton } from '@/componentes/carton';
+import { Carton, CartonPreparar } from '@/componentes/carton';
 import { Confeti } from '@/componentes/confeti';
 import { Leyenda, Marcador } from '@/componentes/marcador';
+import { Piramide } from '@/componentes/piramide';
 import {
   cerrarPartida,
   corregirFrase,
@@ -21,7 +22,7 @@ import { invitar } from '@/lib/invitacion';
 import { faltanParaLinea, MINIMO } from '@/lib/lineas';
 import { animo, fechaCorta, resultado } from '@/lib/textos';
 import { useSesion } from '@/lib/sesion';
-import { color, letra } from '@/lib/tema';
+import { color, COLORES, letra } from '@/lib/tema';
 import { useGrupo } from '@/lib/usar-grupo';
 
 export default function PantallaGrupo() {
@@ -79,6 +80,7 @@ function Contenido({ grupo, error, recargar }: Props) {
         />
       ) : null}
 
+      {!ultima ? <Piramide fondo={COLORES[3]} /> : null}
       {!soyAdmin && ultima?.estado !== 'activa' ? (
         <Parrafo>{nombreDe(grupo.administrador)} todavía no ha empezado un bingo nuevo. Aparecerá aquí solo.</Parrafo>
       ) : null}
@@ -89,6 +91,10 @@ function Contenido({ grupo, error, recargar }: Props) {
             hechas={ultima.casillas.filter((c) => c.texto).length}
             total={ultima.casillas.length}
             detalle="Frases escritas"
+          />
+          <CartonPreparar
+            frases={ultima.casillas.map((c) => c.texto)}
+            onElegir={() => router.push({ pathname: '/grupo/[id]/editar', params: { id: grupo.id } })}
           />
           <Parrafo>Los demás no verán el cartón hasta que empieces el bingo.</Parrafo>
           <Boton

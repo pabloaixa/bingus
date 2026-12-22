@@ -6,6 +6,7 @@ import { Boton, Campo, Dialogo, Pantalla, Parrafo, Portada, TextoError, useAccio
 import { Entrar } from '@/componentes/entrar';
 import { Numero } from '@/componentes/marcador';
 import { MiniCarton } from '@/componentes/mini-carton';
+import { Piramide } from '@/componentes/piramide';
 import { crearGrupo, mensajeDe, misGrupos, type GrupoConPartida, type PartidaConCasillas } from '@/lib/datos';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
@@ -99,7 +100,14 @@ function MisGrupos({ codigo }: { codigo?: string }) {
   const otros = grupos?.filter((g) => g.ultima?.estado !== 'activa') ?? [];
 
   return (
-    <Pantalla>
+    <Pantalla
+      pie={
+        <>
+          <Boton texto="Crear un grupo" onPress={() => setCreando(true)} />
+          <Boton texto="Unirme con un código" tipo="secundario" onPress={() => router.push('/unirse')} />
+        </>
+      }
+    >
       <Portada>Tus grupos</Portada>
       <TextoError>{errorLista}</TextoError>
       {grupos?.length === 0 ? (
@@ -115,10 +123,7 @@ function MisGrupos({ codigo }: { codigo?: string }) {
           ))}
         </View>
       ) : null}
-      <View style={e.botones}>
-        <Boton texto="Crear un grupo" onPress={() => setCreando(true)} />
-        <Boton texto="Unirme con un código" tipo="secundario" onPress={() => router.push('/unirse')} />
-      </View>
+      {grupos ? <Piramide fondo={grupos.length > 0 ? COLORES[3] : undefined} desde={200} /> : null}
 
       {creando ? (
         <Dialogo titulo="Crear un grupo" onCerrar={() => setCreando(false)}>
@@ -212,5 +217,4 @@ const e = StyleSheet.create({
   letraInicial: { color: color.tinta, fontSize: 19, fontFamily: letra.negrita },
   nombre: { color: color.tinta, fontSize: 18, lineHeight: 23, fontFamily: letra.semi },
   nota: { color: color.suave, fontSize: 15, lineHeight: 20, fontFamily: letra.media },
-  botones: { gap: 10, marginTop: 6 },
 });

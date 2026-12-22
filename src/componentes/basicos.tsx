@@ -19,21 +19,24 @@ type PropsPantalla = {
   children: ReactNode;
   /** Se queda arriba, siempre a la vista, mientras lo demás se desliza. */
   fijo?: ReactNode;
+  /** Los botones principales: quedan abajo, al alcance del pulgar, aunque haya poco contenido. */
+  pie?: ReactNode;
   ref?: Ref<ComponentRef<typeof ScrollView>>;
 };
 
-export function Pantalla({ children, fijo, ref }: PropsPantalla) {
+export function Pantalla({ children, fijo, pie, ref }: PropsPantalla) {
   const { bottom } = useSafeAreaInsets();
   return (
     <View style={e.fondo}>
       {fijo ? <View style={e.fijo}>{fijo}</View> : null}
       <ScrollView
         ref={ref}
-        contentContainerStyle={[e.pantalla, { paddingBottom: bottom + 40 }]}
+        contentContainerStyle={[e.pantalla, { paddingBottom: bottom + (pie ? 16 : 40) }]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
         {children}
+        {pie ? <View style={e.pie}>{pie}</View> : null}
       </ScrollView>
     </View>
   );
@@ -138,7 +141,8 @@ export function useAccion() {
 const e = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: color.papel },
   centro: { alignItems: 'center', justifyContent: 'center' },
-  pantalla: { width: '100%', maxWidth: ANCHO_MAXIMO, alignSelf: 'center', padding: 14, gap: 14 },
+  pantalla: { flexGrow: 1, width: '100%', maxWidth: ANCHO_MAXIMO, alignSelf: 'center', padding: 14, gap: 14 },
+  pie: { marginTop: 'auto', gap: 10 },
   fijo: { width: '100%', maxWidth: ANCHO_MAXIMO, alignSelf: 'center', paddingHorizontal: 14, paddingBottom: 12 },
   portada: { color: color.tinta, fontSize: 38, lineHeight: 42, letterSpacing: -1.2, fontFamily: letra.negrita, paddingHorizontal: 4 },
   titulo: { color: color.tinta, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, fontFamily: letra.negrita },

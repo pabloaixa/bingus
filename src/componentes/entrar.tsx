@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { Boton, Campo, Pantalla, Parrafo, Portada, TextoError, useAccion } from '@/componentes/basicos';
-import { Bolas } from '@/componentes/bolas';
+import { Piramide } from '@/componentes/piramide';
 import { supabase } from '@/lib/supabase';
 
 const ERRORES: Record<string, string> = {
@@ -42,8 +42,22 @@ export function Entrar() {
   };
 
   return (
-    <Pantalla>
-      <Bolas />
+    <Pantalla
+      pie={
+        <>
+          <Boton texto={nueva ? 'Crear cuenta' : 'Entrar'} onPress={enviar} desactivado={ocupado || incompleto} />
+          <Boton
+            texto={nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}
+            tipo="enlace"
+            onPress={() => {
+              setNueva(!nueva);
+              setPorConfirmar(false);
+            }}
+          />
+        </>
+      }
+    >
+      <Piramide />
       <Portada>{nueva ? 'Crea tu cuenta' : 'Entra en tu cuenta'}</Portada>
       {nueva ? (
         <Campo etiqueta="Tu nombre, como lo verá el grupo" value={nombre} onChangeText={setNombre} maxLength={30} autoComplete="name" />
@@ -68,15 +82,6 @@ export function Entrar() {
       />
       <TextoError>{error}</TextoError>
       {porConfirmar ? <Parrafo>Te hemos enviado un correo. Ábrelo para confirmar la cuenta y vuelve a entrar.</Parrafo> : null}
-      <Boton texto={nueva ? 'Crear cuenta' : 'Entrar'} onPress={enviar} desactivado={ocupado || incompleto} />
-      <Boton
-        texto={nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}
-        tipo="enlace"
-        onPress={() => {
-          setNueva(!nueva);
-          setPorConfirmar(false);
-        }}
-      />
     </Pantalla>
   );
 }
