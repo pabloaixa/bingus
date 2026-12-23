@@ -29,6 +29,8 @@ export const es = {
   tuNombre: 'Tu nombre',
   correo: 'Correo electrónico',
   contrasena: 'Contraseña',
+  verContrasena: 'Ver la contraseña',
+  ocultarContrasena: 'Ocultar la contraseña',
   repiteContrasena: 'Repite la contraseña',
   contrasenasDistintas: 'Las dos contraseñas no coinciden.',
   confirmaCorreo: 'Te hemos enviado un correo. Ábrelo para confirmar la cuenta y vuelve a entrar.',

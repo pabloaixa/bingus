@@ -14,6 +14,8 @@
     <style id="expo-reset">
       html, body { height: 100%; background: #FFCB3D; }
       body { overflow: hidden; }
+      /* Edge pone su propio ojo en las contraseñas, y la app ya tiene el suyo. */
+      input::-ms-reveal { display: none; }
       #root { display: flex; height: 100%; flex: 1; }
     </style>
   </head>

@@ -27,6 +27,8 @@ export const pt: Textos = {
   tuNombre: 'O teu nome',
   correo: 'Email',
   contrasena: 'Palavra-passe',
+  verContrasena: 'Mostrar a palavra-passe',
+  ocultarContrasena: 'Ocultar a palavra-passe',
   repiteContrasena: 'Repete a palavra-passe',
   contrasenasDistintas: 'As duas palavras-passe não coincidem.',
   confirmaCorreo: 'Enviámos-te um email. Abre-o para confirmar a conta e volta a entrar.',

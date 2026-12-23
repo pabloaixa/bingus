@@ -1,0 +1,43 @@
+# Temporal: se borra antes de fusionar.
+name: Temporal teclado
+on:
+  push:
+    branches: [claude/project-thread-fpdwqh]
+permissions: { contents: read }
+concurrency: { group: temporal-teclado, cancel-in-progress: true }
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17, cache: gradle, cache-dependency-path: package-lock.json }
+      - run: npm ci
+      - run: cp .github/temporal/prueba.tsx src/app/prueba.tsx
+      - run: npx expo prebuild -p android --no-install
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk prueba.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: temporal, path: prueba.apk, retention-days: 1 }
+  movil:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { api: [30, 36] } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with: { name: temporal }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: pip install pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 .github/temporal/tec.py
