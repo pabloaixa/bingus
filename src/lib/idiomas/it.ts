@@ -27,6 +27,8 @@ export const it: Textos = {
   tuNombre: 'Il tuo nome',
   correo: 'Email',
   contrasena: 'Password',
+  verContrasena: 'Mostra la password',
+  ocultarContrasena: 'Nascondi la password',
   repiteContrasena: 'Ripeti la password',
   contrasenasDistintas: 'Le due password non coincidono.',
   confirmaCorreo: 'Ti abbiamo inviato un’email. Aprila per confermare l’account e accedi di nuovo.',

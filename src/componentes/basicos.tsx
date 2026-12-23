@@ -29,6 +29,7 @@ import { mensajeDe } from '@/lib/datos';
 import { useTextos } from '@/lib/idioma';
 import { ANCHO_MAXIMO, color, COLORES, fondo as fondos, letra } from '@/lib/tema';
 
+import { useCampoALaVista, useZonaCampos, ZonaCampos } from './a-la-vista';
 import { Entra, muelle, Sacude, suave, Toque, useDesenfoque, useTono, useValor } from './animaciones';
 import { Flotante } from './flotante';
 import { Icono, type NombreIcono } from './iconos';
@@ -82,26 +83,32 @@ type PropsPantalla = {
 };
 
 export function Pantalla({ children, fondo = fondos.jugando, desde, fijo, pie, borrosa = false, ref }: PropsPantalla) {
-  const paddingBottom = useMargenInferior();
+  const margenInferior = useMargenInferior();
+  const { escribiendo, tapa, zona, zonaFija, propsLista } = useCampoALaVista(ref);
   const backgroundColor = useTono(fondo, desde);
   return (
     <View style={[e.lleno, e.recorte, { backgroundColor }]}>
       <Stack.Screen options={{ headerStyle: { backgroundColor } }} />
       <Animated.View style={[e.lleno, useRegreso(), useDesenfoque(borrosa)]}>
-        {fijo ? <View style={e.fijo}>{fijo}</View> : null}
-        <ScrollView
-          ref={ref}
-          contentContainerStyle={[e.pantalla, { paddingBottom }]}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-        >
-          {children}
-          {pie ? (
-            <Entra orden={3} style={e.pie}>
-              {pie}
-            </Entra>
-          ) : null}
-        </ScrollView>
+        {fijo ? (
+          <ZonaCampos value={zonaFija}>
+            <View style={e.fijo}>{fijo}</View>
+          </ZonaCampos>
+        ) : null}
+        <ZonaCampos value={zona}>
+          <ScrollView
+            {...propsLista}
+            style={{ marginBottom: tapa }}
+            contentContainerStyle={[e.pantalla, { paddingBottom: escribiendo ? 16 : margenInferior }]}
+          >
+            {children}
+            {pie ? (
+              <Entra orden={3} style={e.pie}>
+                {pie}
+              </Entra>
+            ) : null}
+          </ScrollView>
+        </ZonaCampos>
       </Animated.View>
     </View>
   );
@@ -216,22 +223,50 @@ export function Boton({ texto, onPress, tipo = 'principal', desactivado = false 
 
 type PropsCampo = { etiqueta: string; nota?: string; ref?: Ref<ComponentRef<typeof TextInput>> } & TextInputProps;
 
+/** En la web, tocar un botón quita el foco del campo y cierra el teclado. */
+const SIN_QUITAR_FOCO =
+  Platform.OS === 'web' ? { onMouseDown: (evento: { preventDefault: () => void }) => evento.preventDefault() } : null;
+
 /** La etiqueta va dentro de la caja, encima de lo que se escribe, y se queda siempre a la vista. */
-export function Campo({ etiqueta, nota, ...props }: PropsCampo) {
+export function Campo({ etiqueta, nota, secureTextEntry: secreto = false, ...props }: PropsCampo) {
+  const t = useTextos();
   const sobreBlanco = use(SobreBlanco);
+  const zona = useZonaCampos();
+  const caja = useRef<ComponentRef<typeof View>>(null);
   const [enfocado, setEnfocado] = useState(false);
+  const [visible, setVisible] = useState(false);
   return (
-    <View style={e.campo}>
+    <View style={e.campo} ref={caja}>
       <View>
         <TextInput
           aria-label={etiqueta}
           placeholderTextColor={color.suave}
-          style={[e.entrada, sobreBlanco && e.gris, enfocado && e.enfocada]}
-          onFocus={() => setEnfocado(true)}
-          onBlur={() => setEnfocado(false)}
+          style={[e.entrada, sobreBlanco && e.gris, enfocado && e.enfocada, secreto && e.conOjo]}
+          onFocus={() => {
+            setEnfocado(true);
+            if (caja.current) zona.entra(caja.current);
+          }}
+          onBlur={() => {
+            setEnfocado(false);
+            if (caja.current) zona.sale(caja.current);
+          }}
+          secureTextEntry={secreto && !visible}
+          // Al enseñar la contraseña, el teclado no debe corregirla.
+          {...(secreto && { autoCorrect: false, spellCheck: false })}
           {...props}
         />
-        <View style={e.sobreCampo} pointerEvents="none" aria-hidden>
+        {secreto ? (
+          <Toque
+            role="button"
+            aria-label={visible ? t.ocultarContrasena : t.verContrasena}
+            onPress={() => setVisible(!visible)}
+            style={e.ojo}
+            {...SIN_QUITAR_FOCO}
+          >
+            <Icono nombre={visible ? 'ojoTachado' : 'ojo'} tono={color.suave} />
+          </Toque>
+        ) : null}
+        <View style={[e.sobreCampo, secreto && e.sobreCampoConOjo]} pointerEvents="none" aria-hidden>
           <Text style={e.etiqueta} numberOfLines={1}>
             {etiqueta}
           </Text>
@@ -251,34 +286,50 @@ type PropsDialogo = {
 };
 
 /** Alert de React Native no funciona en la web, así que usamos un diálogo propio. */
-export const Dialogo = ({ titulo, children, detras, onCerrar }: PropsDialogo) => (
-  <Flotante onCerrar={onCerrar}>
-    {(v) => (
-      <>
-        {detras}
-        <View style={e.centrar} pointerEvents="box-none">
-          <SobreBlanco value={true}>
-            <Animated.View
-              style={[
-                e.dialogo,
-                {
-                  opacity: v.interpolate({ inputRange: [0, 0.5], outputRange: [0, 1], extrapolate: 'clamp' }),
-                  transform: [
-                    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) },
-                    { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
-                  ],
-                },
-              ]}
-            >
-              <Titulo>{titulo}</Titulo>
-              {children}
-            </Animated.View>
-          </SobreBlanco>
-        </View>
-      </>
-    )}
-  </Flotante>
-);
+export function Dialogo({ titulo, children, detras, onCerrar }: PropsDialogo) {
+  const { top } = useSafeAreaInsets();
+  const { tapa, zona, propsLista } = useCampoALaVista();
+  return (
+    <Flotante onCerrar={onCerrar}>
+      {(v) => (
+        <>
+          {detras}
+          <View
+            style={[e.centrar, tapa > 0 && { paddingTop: top + 8, paddingBottom: tapa + 12 }]}
+            pointerEvents="box-none"
+          >
+            <SobreBlanco value={true}>
+              <Animated.View
+                style={[
+                  e.dialogo,
+                  {
+                    opacity: v.interpolate({ inputRange: [0, 0.5], outputRange: [0, 1], extrapolate: 'clamp' }),
+                    transform: [
+                      { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) },
+                      { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
+                    ],
+                  },
+                ]}
+              >
+                <ZonaCampos value={zona}>
+                  <ScrollView
+                    {...propsLista}
+                    style={e.listaDialogo}
+                    contentContainerStyle={e.dentroDialogo}
+                    alwaysBounceVertical={false}
+                  >
+                    <Titulo>{titulo}</Titulo>
+                    {children}
+                  </ScrollView>
+                </ZonaCampos>
+              </Animated.View>
+            </SobreBlanco>
+          </View>
+        </>
+      )}
+    </Flotante>
+  );
+}
 
 /** Una hoja que sale de abajo, con una lista de acciones. */
 export function HojaInferior({ titulo, children, onCerrar }: Omit<PropsDialogo, 'detras'>) {
@@ -408,6 +459,17 @@ const e = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 8,
   },
+  conOjo: { paddingRight: 60 },
+  sobreCampoConOjo: { right: 60 },
+  ojo: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 4,
+    width: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   enfocada: { borderColor: color.tinta },
   centrar: {
     flex: 1,
@@ -433,8 +495,10 @@ const e = StyleSheet.create({
     maxWidth: 400,
     backgroundColor: color.papel,
     borderRadius: 28,
-    padding: 22,
-    gap: 14,
+    // Si no cabe, se encoge y lo de dentro se desliza.
+    flexShrink: 1,
     overflow: 'hidden',
   },
+  listaDialogo: { flexGrow: 0, flexShrink: 1 },
+  dentroDialogo: { padding: 22, gap: 14 },
 });

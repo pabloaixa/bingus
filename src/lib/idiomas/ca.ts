@@ -27,6 +27,8 @@ export const ca: Textos = {
   tuNombre: 'El teu nom',
   correo: 'Correu electrònic',
   contrasena: 'Contrasenya',
+  verContrasena: 'Mostra la contrasenya',
+  ocultarContrasena: 'Amaga la contrasenya',
   repiteContrasena: 'Repeteix la contrasenya',
   contrasenasDistintas: 'Les dues contrasenyes no coincideixen.',
   confirmaCorreo: 'T’hem enviat un correu. Obre’l per confirmar el compte i torna a entrar.',
