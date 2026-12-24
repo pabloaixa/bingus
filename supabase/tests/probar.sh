@@ -8,5 +8,5 @@ trap 'dropdb "$bd"' EXIT
 sql() { psql -X -q -v ON_ERROR_STOP=1 -d "$bd" "$@"; }
 sql -f entorno.sql
 for m in ../migrations/*.sql; do sql -1 -f "$m"; done
-sql -o /dev/null -f reglas.sql
+sql -o /dev/null -f reglas.sql -f individual.sql
 echo "Base de datos: todas las reglas y permisos correctos."

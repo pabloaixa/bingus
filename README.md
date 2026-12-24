@@ -1,6 +1,6 @@
 # Bingus
 
-Aplicación para crear bingos de frases y jugarlos en grupo. El administrador escribe 16 frases o más (hasta 60), todos ven el mismo cartón y cualquiera marca las casillas con su color. Está en español, inglés, catalán, francés, italiano y portugués.
+Aplicación para crear bingos de frases y jugarlos en grupo. El administrador escribe 16 frases o más (hasta 60), todos ven el mismo cartón y cualquiera marca las casillas con su color. En el modo individual, cada persona escribe un cartón, se reparten al azar y gana quien completa antes el que le ha tocado. Está en español, inglés, catalán, francés, italiano y portugués.
 
 ## Usarla
 

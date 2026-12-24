@@ -76,7 +76,10 @@ function Pantallas() {
           <Stack.Screen name="perfil" options={{ title: t.tuPerfil }} />
           <Stack.Screen name="idioma" options={{ title: t.idioma, headerTitle: '' }} />
           <Stack.Screen name="grupo/[id]/index" />
+          <Stack.Screen name="grupo/[id]/nuevo" options={{ title: t.preparar }} />
           <Stack.Screen name="grupo/[id]/editar" options={{ title: t.preparar }} />
+          <Stack.Screen name="grupo/[id]/individual" options={{ title: t.preparar }} />
+          <Stack.Screen name="grupo/[id]/carton" options={{ title: t.tuCarton }} />
           <Stack.Screen name="grupo/[id]/color" />
           <Stack.Screen name="grupo/[id]/miembros" options={{ headerTitle: '' }} />
           <Stack.Screen name="grupo/[id]/persona" options={{ title: t.perfil, headerTitle: '' }} />

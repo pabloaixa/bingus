@@ -223,6 +223,99 @@ export const fr: Textos = {
     `${nombre === null ? 'Tu l’as complétée' : `${nombre} l’a complétée`}. Et maintenant, toute la grille.`,
   verCarton: 'Voir la grille',
 
+  // Elegir el modo
+  comoJugar: 'Comment\njouer ?',
+  comunitario: 'Commun',
+  comunitarioDetalle: 'Une grille pour tout le groupe. Vous la complétez ensemble.',
+  individual: 'Individuel',
+  individualDetalle: 'Chacun écrit une grille et joue avec celle de quelqu’un d’autre. Le premier gagne.',
+
+  // Bingo individual: prepararlo y escribir los cartones
+  bingoIndividual: 'Bingo\nindividuel',
+  casillasPorCarton: 'Cases de chaque grille',
+  premioLinea: 'Prix de la première ligne',
+  queGana: 'Ce que l’on gagne',
+  premioEjemplo: 'À régler entre vous',
+  pedirCartones: 'Demander les grilles',
+  escribiendoCartones: 'Écriture des grilles',
+  tuCarton: 'Ta grille',
+  escribeCarton: 'Écris une grille pour quelqu’un d’autre',
+  cartonSecreto: 'Personne ne la verra avant la distribution, et tu recevras celle de quelqu’un d’autre.',
+  faltanDelCarton: (n) => (n === 1 ? 'Il manque 1 phrase' : `Il manque ${n} phrases`),
+  entregarCarton: 'Rendre ma grille',
+  cartonesEntregados: 'Grilles rendues',
+  cartonEntregado: 'Grille rendue',
+  llevaEscritas: (n, total) => `En train d’écrire, ${n} sur ${total}`,
+  sinEscribir: 'Pas commencé',
+  repartoSolo: 'Quand la dernière personne aura rendu la sienne, les grilles seront distribuées toutes seules.',
+  faltaGente: 'Il faut être au moins deux pour jouer.',
+  escribirMiCarton: 'Écrire ma grille',
+  seguirMiCarton: 'Continuer ma grille',
+  cambiarMiCarton: 'Modifier ma grille',
+  repartirSin: (nombre) => (nombre === null ? 'Distribuer sans les autres' : `Distribuer sans ${nombre}`),
+  repartirTitulo: (nombres) => `Distribuer sans ${nombres} ?`,
+  repartirDetalle:
+    'Ceux qui n’ont pas rendu leur grille verront la partie, mais ne joueront pas à ce bingo. C’est irréversible.',
+  repartirAhora: 'Distribuer maintenant',
+  seguirEsperando: 'Attendre encore',
+  cancelarBingo: 'Annuler le bingo',
+  cancelarBingoTitulo: 'Annuler le bingo ?',
+  cancelarBingoDetalle: 'Les grilles que vous avez écrites seront supprimées. C’est irréversible.',
+
+  // Bingo individual: el reparto y la partida
+  barajando: 'On mélange\nles grilles',
+  paraTi: 'Celle-ci est\npour toi',
+  verMiCarton: 'Voir ma grille',
+  juegasSiguiente: 'Tu joues\nle prochain',
+  juegasSiguienteDetalle: 'Les grilles de ce bingo sont déjà distribuées. Touche quelqu’un pour voir sa grille en direct.',
+  verSuCarton: 'Voir sa grille',
+  cartonDe: (nombre) => (nombre === null ? 'Ta grille' : `La grille de ${nombre}`),
+  premioDe: (nombre) => (nombre === null ? 'Ton prix pour la ligne' : `Prix de la ligne pour ${nombre}`),
+  aUnaDelBingo: 'À une case du bingo',
+  lineaDe: (nombre) =>
+    nombre === null ? 'La ligne est à toi ! En route pour le bingo' : `Ligne de ${nombre}. En route pour le bingo`,
+  conEstaLinea: 'Avec celle-ci, tu fais une ligne !',
+  conEstaLineaDetalle: (frase) =>
+    `C’est vraiment arrivé ? « ${frase} ». La première ligne ne peut pas être annulée.`,
+  cantarLinea: 'Crier ligne !',
+  ultimaTuya: (frase) => `Avec « ${frase} », tu complètes la grille, tu gagnes et la partie se termine.`,
+  deTuLinea: 'Elle fait partie de ta ligne',
+  deTuLineaDetalle: 'Tu l’as déjà criée, alors elle reste cochée.',
+  lineaTitulo: (nombre) => (nombre === null ? 'Première ligne !' : `Ligne de ${nombre} !`),
+  lineaPremio: (nombre, premio) =>
+    nombre === null
+      ? `Ton prix : ${premio}. Et maintenant, le bingo.`
+      : `Son prix : ${premio}. Le bingo est toujours en jeu.`,
+  finalizarPartida: 'Terminer la partie',
+  finalizarTitulo: 'Terminer la partie ?',
+  finalizarDetalle: 'La personne qui a coché le plus de cases gagne. C’est irréversible.',
+  vaGanando: (nombre, n) =>
+    nombre === null ? `Pour l’instant, tu gagnes avec ${n}.` : `Pour l’instant, ${nombre} gagne avec ${n}.`,
+  vanEmpatados: (nombres, n) => `Pour l’instant, égalité à ${n} : ${nombres}.`,
+  nadieHaMarcado: 'Personne n’a coché de case.',
+  entendido: 'Compris',
+
+  // Bingo individual: el final
+  ganaTitulo: (nombre) => (nombre === null ? 'Tu as\ngagné !' : `${nombre}\ngagne !`),
+  bingoTitulo: (nombre) => (nombre === null ? 'Tu as fait\nbingo !' : `Bingo de\n${nombre} !`),
+  bingoIndividualDetalle: (nombre) =>
+    nombre === null
+      ? 'Tu as complété ta grille avant tout le monde.'
+      : `${nombre} a complété sa grille avant tout le monde.`,
+  empateTitulo: 'Victoire\npartagée',
+  sinGanador: 'Partie sans\ngagnant',
+  ganaConMas: (nombre, n) =>
+    nombre === null
+      ? `C’est toi qui as coché le plus : ${n} sur ta grille.`
+      : `${nombre} a coché le plus : ${n} sur sa grille.`,
+  empateDeshecho: (n) => `Égalité à ${n}, et la première ligne a tranché.`,
+  empateDetalle: (nombres, n) => `Égalité à ${n} : ${nombres}.`,
+  quienEscribio: 'Qui a écrit chaque grille',
+  conCartonDe: (nombre) => (nombre === null ? 'Avec celle que tu as écrite' : `Avec la grille de ${nombre}`),
+  hizoLinea: 'A fait la première ligne',
+  tocaParaVer: 'Touche quelqu’un pour voir sa grille à la fin.',
+  finalizada: 'Partie terminée',
+
   preparar: 'Préparer le bingo',
   sinBorrador: 'Ce groupe n’a aucun bingo en préparation.',
   volverAlGrupo: 'Revenir au groupe',
@@ -285,5 +378,9 @@ export const fr: Textos = {
     esTuyo: 'Le groupe est à toi : pour le quitter, tu dois le supprimer.',
     nombre: 'Le nom doit avoir entre 1 et 30 caractères.',
     foto: 'Cette photo n’est pas valide.',
+    premio: 'Le prix doit avoir entre 1 et 40 caractères.',
+    yaEntregado: 'Tu as déjà rendu ta grille.',
+    dosCartones: 'Il faut au moins deux grilles pour distribuer.',
+    lineaCantada: 'Cette case fait partie de la ligne que tu as déjà criée.',
   },
 };

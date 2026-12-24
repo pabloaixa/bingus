@@ -2,8 +2,8 @@ import type { Miembro, Partida } from './datos';
 import { idiomaActual, textos } from './idioma';
 import type { Textos } from './idiomas/es';
 
-export const resultado = (p: Pick<Partida, 'final' | 'linea_en'>) =>
-  p.final === 'bingo' ? textos().resultadoBingo : p.linea_en ? textos().cerradaConLinea : textos().cerradaSinLinea;
+export const resultado = (p: Pick<Partida, 'modo' | 'final' | 'linea_en'>) =>
+  p.final === 'bingo' ? textos().resultadoBingo : p.modo === 'individual' ? textos().finalizada : p.linea_en ? textos().cerradaConLinea : textos().cerradaSinLinea;
 
 export const fechaCorta = (fecha: string | null) =>
   fecha ? new Date(fecha).toLocaleDateString(idiomaActual(), { day: 'numeric', month: 'short', year: 'numeric' }) : '';

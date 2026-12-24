@@ -6,7 +6,7 @@
   "scripts": {
     "start": "expo start",
     "tipos": "tsc --noEmit",
-    "test": "node --test src/lib/lineas.test.ts"
+    "test": "node --test src/lib/lineas.test.ts src/lib/ganadores.test.ts"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -25,8 +26,14 @@ export function useGrupo(id: string) {
     }
   }, [id]);
 
+  // También al volver de otra pantalla, por si el aviso en directo se retrasa.
+  useFocusEffect(
+    useCallback(() => {
+      void recargar();
+    }, [recargar]),
+  );
+
   useEffect(() => {
-    void recargar();
     const canal = supabase
       .channel(`grupo-${id}-${++canales}`)
       .on(
