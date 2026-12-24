@@ -1,10 +1,12 @@
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 
 import { AvisoVersion } from '@/componentes/aviso-version';
-import { Cargando, Parrafo, Titulo } from '@/componentes/basicos';
+import { Arranque, Parrafo, Titulo } from '@/componentes/basicos';
 import { haAceptado } from '@/lib/cuenta';
 import { ProveedorIdioma, useTextos } from '@/lib/idioma';
 import { ProveedorSesion, useSesion } from '@/lib/sesion';
@@ -14,30 +16,46 @@ import { color, fondo, letra } from '@/lib/tema';
 // Al recargar la web en otra pantalla, sigue habiendo una flecha para volver al inicio.
 export const unstable_settings = { anchor: 'index' };
 
+// El fondo es el mismo y las bolas están en el mismo sitio: basta un fundido corto.
+SplashScreen.setOptions({ duration: 150 });
+
 export default function Raiz() {
+  const [abierta, setAbierta] = useState(false);
   const [listas, fallo] = useFonts({
     [letra.media]: require('../../assets/fuentes/InstrumentSans_500Medium.ttf'),
     [letra.semi]: require('../../assets/fuentes/InstrumentSans_600SemiBold.ttf'),
     [letra.negrita]: require('../../assets/fuentes/InstrumentSans_700Bold.ttf'),
   });
   // Si la letra no llega a cargar, la app funciona igual con la del sistema.
-  if (!listas && !fallo) return null;
+  useEffect(() => {
+    if (abierta && Platform.OS === 'web') document.getElementById('arranque')?.remove();
+  }, [abierta]);
+  const conLetra = listas || fallo !== null;
+  const abrir = () => setAbierta(true);
   return (
-    <ProveedorIdioma>
+    <>
       <StatusBar style="dark" />
-      {configurado ? (
-        <ProveedorSesion>
-          <Pantallas />
-        </ProveedorSesion>
-      ) : (
-        <SinConectar />
-      )}
-    </ProveedorIdioma>
+      {conLetra ? (
+        <ProveedorIdioma>
+          {configurado ? (
+            <ProveedorSesion>
+              <Pantallas onListas={abrir} />
+            </ProveedorSesion>
+          ) : (
+            <SinConectar onLista={abrir} />
+          )}
+        </ProveedorIdioma>
+      ) : null}
+      {/* Siempre en el mismo sitio, para que las bolas no vuelvan a empezar en cada paso de la espera.
+          En la web ya están en public/index.html, antes de que llegue la app. */}
+      {abierta || Platform.OS === 'web' ? null : <Arranque />}
+    </>
   );
 }
 
-function SinConectar() {
+function SinConectar({ onLista }: { onLista: () => void }) {
   const t = useTextos();
+  useEffect(onLista, []);
   return (
     <View style={{ flex: 1, justifyContent: 'center', gap: 12, padding: 24, backgroundColor: fondo.jugando }}>
       <Titulo>{t.sinConectar}</Titulo>
@@ -46,10 +64,13 @@ function SinConectar() {
   );
 }
 
-function Pantallas() {
+function Pantallas({ onListas }: { onListas: () => void }) {
   const t = useTextos();
   const { cargando, sesion } = useSesion();
-  if (cargando) return <Cargando />;
+  useEffect(() => {
+    if (!cargando) onListas();
+  }, [cargando]);
+  if (cargando) return null;
   return (
     <>
       <AvisoVersion />
