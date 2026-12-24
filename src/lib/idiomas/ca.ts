@@ -222,6 +222,95 @@ export const ca: Textos = {
     `La ${nombre === null ? 'vas completar tu' : `va completar ${nombre}`}. Ara, a pel cartró sencer.`,
   verCarton: 'Veure el cartró',
 
+  // Elegir el modo
+  comoJugar: 'Com voleu\njugar?',
+  comunitario: 'Comunitari',
+  comunitarioDetalle: 'Un cartró per a tot el grup. El completeu entre tots.',
+  individual: 'Individual',
+  individualDetalle: 'Cadascú escriu un cartró i juga amb el d’una altra persona. Guanya el primer.',
+
+  // Bingo individual: prepararlo y escribir los cartones
+  bingoIndividual: 'Bingo\nindividual',
+  casillasPorCarton: 'Caselles de cada cartró',
+  premioLinea: 'Premi de la primera línia',
+  queGana: 'Què guanya qui la faci',
+  premioEjemplo: 'Una cosa que compliu entre vosaltres',
+  pedirCartones: 'Demanar els cartrons',
+  escribiendoCartones: 'Escrivint els cartrons',
+  tuCarton: 'El teu cartró',
+  escribeCarton: 'Escriu un cartró per a una altra persona',
+  cartonSecreto: 'Ningú no el veurà fins al repartiment, i a tu et tocarà el d’algú altre.',
+  faltanDelCarton: (n) => (n === 1 ? 'Falta 1 frase' : `Falten ${n} frases`),
+  entregarCarton: 'Entregar el meu cartró',
+  cartonesEntregados: 'Cartrons entregats',
+  cartonEntregado: 'Cartró entregat',
+  llevaEscritas: (n, total) => `Escrivint, ${n} de ${total}`,
+  sinEscribir: 'Sense començar',
+  repartoSolo: 'Quan l’última persona entregui el seu, els cartrons es reparteixen sols.',
+  faltaGente: 'Per jugar calen almenys dues persones.',
+  escribirMiCarton: 'Escriure el meu cartró',
+  seguirMiCarton: 'Continuar amb el meu cartró',
+  cambiarMiCarton: 'Canviar el meu cartró',
+  repartirSin: (nombre) => `Repartir sense ${nombre ?? 'els que falten'}`,
+  repartirTitulo: (nombres) => `Vols repartir sense ${nombres}?`,
+  repartirDetalle: 'Qui no ha entregat el seu cartró veurà la partida, però no jugarà aquest bingo. No es pot desfer.',
+  repartirAhora: 'Repartir ara',
+  seguirEsperando: 'Continuar esperant',
+  cancelarBingo: 'Cancel·lar el bingo',
+  cancelarBingoTitulo: 'Vols cancel·lar el bingo?',
+  cancelarBingoDetalle: 'S’esborraran els cartrons que heu escrit. No es pot desfer.',
+
+  // Bingo individual: el reparto y la partida
+  barajando: 'Barrejant\nels cartrons',
+  paraTi: 'Aquest és\nper a tu',
+  verMiCarton: 'Veure el meu cartró',
+  juegasSiguiente: 'Jugues\nel següent',
+  juegasSiguienteDetalle: 'Aquest bingo ja està repartit. Toca qualsevol persona per veure el seu cartró en directe.',
+  verSuCarton: 'Veure el seu cartró',
+  cartonDe: (nombre) => (nombre === null ? 'El teu cartró' : `El cartró de ${nombre}`),
+  premioDe: (nombre) => (nombre === null ? 'El teu premi per la línia' : `Premi de la línia per a ${nombre}`),
+  aUnaDelBingo: 'A una casella del bingo',
+  lineaDe: (nombre) =>
+    nombre === null ? 'La línia és teva! A pel bingo' : `La línia va ser de ${nombre}. A pel bingo`,
+  conEstaLinea: 'Amb aquesta fas línia!',
+  conEstaLineaDetalle: (frase) => `Ha passat de veritat? «${frase}». La primera línia ja no es pot desfer.`,
+  cantarLinea: 'Cantar línia!',
+  ultimaTuya: (frase) => `Amb «${frase}» completes el cartró, guanyes i s’acaba la partida.`,
+  deTuLinea: 'Aquesta és de la teva línia',
+  deTuLineaDetalle: 'Ja l’has cantada, així que es queda marcada.',
+  lineaTitulo: (nombre) => (nombre === null ? 'Primera línia!' : `Línia de ${nombre}!`),
+  lineaPremio: (nombre, premio) =>
+    nombre === null ? `El teu premi: ${premio}. Ara, a pel bingo.` : `El seu premi: ${premio}. El bingo continua en joc.`,
+  finalizarPartida: 'Finalitzar la partida',
+  finalizarTitulo: 'Vols finalitzar la partida?',
+  finalizarDetalle: 'Guanya qui hagi marcat més caselles. No es pot desfer.',
+  vaGanando: (nombre, n) =>
+    nombre === null ? `Ara mateix guanyes tu, amb ${n}.` : `Ara mateix guanya ${nombre}, amb ${n}.`,
+  vanEmpatados: (nombres, n) => `Ara mateix hi ha empat a ${n}: ${nombres}.`,
+  nadieHaMarcado: 'Ningú no ha marcat cap casella.',
+  entendido: 'Entesos',
+
+  // Bingo individual: el final
+  ganaTitulo: (nombre) => (nombre === null ? 'Has\nguanyat!' : `Guanya\n${nombre}!`),
+  bingoTitulo: (nombre) => (nombre === null ? 'Has fet\nbingo!' : `Bingo de\n${nombre}!`),
+  bingoIndividualDetalle: (nombre) =>
+    nombre === null
+      ? 'Has completat el teu cartró abans que ningú.'
+      : `${nombre} ha completat el seu cartró abans que ningú.`,
+  empateTitulo: 'Victòria\ncompartida',
+  sinGanador: 'Partida sense\nguanyador',
+  ganaConMas: (nombre, n) =>
+    nombre === null
+      ? `Ets qui més ha marcat: ${n} del teu cartró.`
+      : `${nombre} és qui més ha marcat: ${n} del seu cartró.`,
+  empateDeshecho: (n) => `Hi va haver empat a ${n}, i va decidir la primera línia.`,
+  empateDetalle: (nombres, n) => `Empat a ${n}: ${nombres}.`,
+  quienEscribio: 'Qui va escriure cada cartró',
+  conCartonDe: (nombre) => (nombre === null ? 'Amb el que vas escriure tu' : `Amb el cartró de ${nombre}`),
+  hizoLinea: 'Va fer la primera línia',
+  tocaParaVer: 'Toca algú per veure com va quedar el seu cartró.',
+  finalizada: 'Partida finalitzada',
+
   preparar: 'Preparar bingo',
   sinBorrador: 'Aquest grup no té cap bingo en preparació.',
   volverAlGrupo: 'Tornar al grup',
@@ -284,5 +373,9 @@ export const ca: Textos = {
     esTuyo: 'El grup és teu: per deixar-lo l’has d’eliminar.',
     nombre: 'El nom ha de tenir entre 1 i 30 caràcters.',
     foto: 'Aquesta foto no és vàlida.',
+    premio: 'El premi ha de tenir entre 1 i 40 caràcters.',
+    yaEntregado: 'Ja has entregat el teu cartró.',
+    dosCartones: 'Calen almenys dos cartrons per repartir.',
+    lineaCantada: 'Aquesta casella és de la línia que ja has cantat.',
   },
 };

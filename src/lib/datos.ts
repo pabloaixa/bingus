@@ -12,15 +12,39 @@ export type Partida = {
   id: string;
   grupo_id: string;
   titulo: string;
-  estado: 'borrador' | 'activa' | 'terminada';
+  /** En el comunitario hay un cartón para todos; en el individual, cada uno juega con el que escribió otra persona. */
+  modo: 'comunitario' | 'individual';
+  /** `escribiendo` solo existe en el individual, y `borrador`, en el comunitario. */
+  estado: 'borrador' | 'escribiendo' | 'activa' | 'terminada';
   final: 'bingo' | 'cerrada' | null;
   linea_en: string | null;
   linea_por: string | null;
   bingo_por: string | null;
   terminada_en: string | null;
+  /** Las casillas de cada cartón y el premio de la primera línea. Solo en el individual. */
+  total: number | null;
+  premio: string | null;
 };
 
-export type PartidaConCasillas = Partida & { casillas: Casilla[] };
+/** Alguien que juega un bingo individual. */
+export type Participante = {
+  id: string;
+  /** Cuántas frases lleva del cartón que escribe. */
+  escritas: number;
+  entregado: boolean;
+  gano: boolean;
+  /** Quién escribió el cartón con el que juega: no se sabe hasta que termina la partida. */
+  autor: string | null;
+  /** El cartón con el que juega; vacío hasta el reparto. */
+  casillas: Casilla[];
+};
+
+export type PartidaConCasillas = Partida & {
+  /** El cartón de todos. Vacío en el individual. */
+  casillas: Casilla[];
+  /** Quién juega. Vacío en el comunitario. */
+  participantes: Participante[];
+};
 export type Perfil = { nombre: string; foto: string | null };
 /** El color es una posición de COLORES; está vacío mientras la persona no lo ha elegido. */
 export type ConColor = { id: string; color: number | null };
@@ -50,10 +74,12 @@ export type Persona = Miembro & {
   otrosGrupos: { id: string; nombre: string; foto: string | null }[];
 };
 
-const PARTIDA = 'id, grupo_id, titulo, estado, final, linea_en, linea_por, bingo_por, terminada_en';
+const PARTIDA =
+  'id, grupo_id, titulo, modo, estado, final, linea_en, linea_por, bingo_por, terminada_en, total, premio';
 const GRUPO = 'id, nombre, foto, administrador';
 const MIEMBRO = 'usuario_id, color, es_admin, perfiles (nombre, foto)';
-const CON_CASILLAS = `${PARTIDA}, casillas (posicion, texto, marcada_por, marcada_en)`;
+const CON_CASILLAS = `${PARTIDA}, casillas (posicion, texto, marcada_por, marcada_en),
+  participantes (usuario_id, escritas, entregado, gano, autor, casillas_individuales (posicion, texto, marcada_en))`;
 
 type Respuesta = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -68,15 +94,31 @@ async function pedir<T>(consulta: PromiseLike<Respuesta>): Promise<T> {
   return data as T;
 }
 
-const ordenar = (p: PartidaConCasillas): PartidaConCasillas => ({
+type FilaParticipante = Omit<Participante, 'id' | 'casillas'> & {
+  usuario_id: string;
+  casillas_individuales: Omit<Casilla, 'marcada_por'>[];
+};
+type FilaPartida = Partida & { casillas: Casilla[]; participantes: FilaParticipante[] };
+
+const porPosicion = (a: Casilla, b: Casilla) => a.posicion - b.posicion;
+
+const aPartida = (p: FilaPartida): PartidaConCasillas => ({
   ...p,
-  casillas: [...p.casillas].sort((a, b) => a.posicion - b.posicion),
+  casillas: [...p.casillas].sort(porPosicion),
+  participantes: p.participantes.map(({ usuario_id: id, casillas_individuales, ...resto }) => ({
+    ...resto,
+    id,
+    // Cada uno marca solo en su cartón.
+    casillas: casillas_individuales
+      .map((c) => ({ ...c, marcada_por: c.marcada_en ? id : null }))
+      .sort(porPosicion),
+  })),
 });
 
 type FilaColor = { usuario_id: string; color: number | null };
 
 export async function misGrupos(): Promise<GrupoConPartida[]> {
-  type Fila = ResumenGrupo & { miembros: FilaColor[]; partidas: PartidaConCasillas[] };
+  type Fila = ResumenGrupo & { miembros: FilaColor[]; partidas: FilaPartida[] };
   const grupos = await pedir<Fila[]>(
     supabase
       .from('grupos')
@@ -88,7 +130,7 @@ export async function misGrupos(): Promise<GrupoConPartida[]> {
   return grupos.map(({ partidas, miembros, ...g }) => ({
     ...g,
     miembros: miembros.map((m) => ({ id: m.usuario_id, color: m.color })),
-    ultima: partidas[0] ?? null,
+    ultima: partidas[0] ? aPartida(partidas[0]) : null,
   }));
 }
 
@@ -116,7 +158,7 @@ export async function leerGrupo(id: string): Promise<Grupo | null> {
         .order('unido_en', { referencedTable: 'miembros' })
         .maybeSingle(),
     ),
-    pedir<PartidaConCasillas[]>(
+    pedir<FilaPartida[]>(
       supabase
         .from('partidas')
         .select(CON_CASILLAS)
@@ -137,7 +179,7 @@ export async function leerGrupo(id: string): Promise<Grupo | null> {
   return {
     ...grupo,
     miembros: grupo.miembros.map(aMiembro),
-    ultima: ultimas[0] ? ordenar(ultimas[0]) : null,
+    ultima: ultimas[0] ? aPartida(ultimas[0]) : null,
     terminadas,
   };
 }
@@ -149,7 +191,7 @@ export const leerPerfil = (id: string) =>
 export async function leerPersona(grupo: string, usuario: string): Promise<Persona | null> {
   type Fila = FilaMiembro & { unido_en: string; grupos: { administrador: string } };
   type Compartido = { grupos: Persona['otrosGrupos'][number] };
-  const [miembro, casillas, partidas, compartidos] = await Promise.all([
+  const [miembro, casillas, propias, partidas, compartidos] = await Promise.all([
     pedir<Fila | null>(
       supabase
         .from('miembros')
@@ -164,6 +206,14 @@ export async function leerPersona(grupo: string, usuario: string): Promise<Perso
         .select('posicion, partidas!inner (grupo_id)')
         .eq('marcada_por', usuario)
         .eq('partidas.grupo_id', grupo),
+    ),
+    pedir<unknown[]>(
+      supabase
+        .from('casillas_individuales')
+        .select('posicion, participantes!inner (partidas!inner (grupo_id))')
+        .eq('jugador', usuario)
+        .not('marcada_en', 'is', null)
+        .eq('participantes.partidas.grupo_id', grupo),
     ),
     pedir<Pick<Partida, 'linea_por' | 'bingo_por'>[]>(
       supabase
@@ -187,7 +237,7 @@ export async function leerPersona(grupo: string, usuario: string): Promise<Perso
     ...aMiembro(miembro),
     creador: miembro.grupos.administrador,
     desde: miembro.unido_en,
-    marcadas: casillas.length,
+    marcadas: casillas.length + propias.length,
     lineas: partidas.filter((p) => p.linea_por === usuario).length,
     bingos: partidas.filter((p) => p.bingo_por === usuario).length,
     otrosGrupos: compartidos.map((c) => c.grupos),
@@ -195,10 +245,18 @@ export async function leerPersona(grupo: string, usuario: string): Promise<Perso
 }
 
 export async function leerPartida(id: string): Promise<PartidaConCasillas | null> {
-  const partida = await pedir<PartidaConCasillas | null>(
+  const partida = await pedir<FilaPartida | null>(
     supabase.from('partidas').select(CON_CASILLAS).eq('id', id).maybeSingle(),
   );
-  return partida && ordenar(partida);
+  return partida && aPartida(partida);
+}
+
+/** El cartón que está escribiendo quien usa la app. La base de datos no deja leer los de los demás. */
+export async function leerMiCarton(partida: string, yo: string): Promise<string[] | null> {
+  const escrito = await pedir<{ frases: string[] } | null>(
+    supabase.from('escritos').select('frases').eq('partida_id', partida).eq('autor', yo).maybeSingle(),
+  );
+  return escrito && escrito.frases;
 }
 
 const llamar = <T = void>(funcion: string, argumentos: Record<string, unknown>) =>
@@ -228,6 +286,16 @@ export const corregirFrase = (partida: string, posicion: number, texto: string) 
 export const marcarCasilla = (partida: string, posicion: number, marcada: boolean) =>
   llamar('marcar_casilla', { p_partida: partida, p_posicion: posicion, p_marcada: marcada });
 export const cerrarPartida = (partida: string) => llamar('cerrar_partida', { p_partida: partida });
+export const pedirCartones = (grupo: string, titulo: string, total: number, premio: string) =>
+  llamar<string>('pedir_cartones', { p_grupo: grupo, p_titulo: titulo, p_total: total, p_premio: premio });
+export const guardarMiCarton = (partida: string, frases: string[]) =>
+  llamar('guardar_carton', { p_partida: partida, p_frases: frases });
+export const entregarMiCarton = (partida: string, entregado: boolean) =>
+  llamar('entregar_carton', { p_partida: partida, p_entregado: entregado });
+export const repartirCartones = (partida: string) => llamar('repartir_cartones', { p_partida: partida });
+export const marcarMiCasilla = (partida: string, posicion: number, marcada: boolean) =>
+  llamar('marcar_mi_casilla', { p_partida: partida, p_posicion: posicion, p_marcada: marcada });
+/** Borra un bingo terminado, o cancela uno individual mientras se escriben los cartones. */
 export const eliminarPartida = (partida: string) => llamar('eliminar_partida', { p_partida: partida });
 export const eliminarCuenta = () => llamar('eliminar_cuenta', {});
 

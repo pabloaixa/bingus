@@ -30,7 +30,7 @@ export const ca: Legales = {
     {
       titulo: 'Qui les pot veure',
       parrafos: [
-        '• La gent dels teus grups veu el teu nom, la teva foto, el teu color i el que marques. No veu el teu correu.',
+        '• La gent dels teus grups veu el teu nom, la teva foto, el teu color i el que marques i, en acabar un bingo individual, quin cartró vas escriure. No veu el teu correu.',
         '• Una foto es pot obrir sense compte si se’n té l’adreça, que és llarga i aleatòria.',
         '• Supabase guarda les dades per encàrrec nostre, en servidors de Frankfurt (Alemanya). És una empresa de Singapur i, per donar suport, hi pot accedir des de fora de la Unió Europea, amb les clàusules de protecció que va aprovar la Comissió Europea.',
         '• GitHub, dels Estats Units, allotja el web i les baixades. Rep la teva adreça IP quan els visites i quan l’app busca una versió nova, i la tracta segons la seva pròpia política.',

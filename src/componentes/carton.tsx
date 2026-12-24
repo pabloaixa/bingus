@@ -102,9 +102,15 @@ function Bola({ tono, enLinea, retraso, columna }: PropsBola) {
   );
 }
 
-type Props = { casillas: Casilla[]; miembros: Miembro[]; onPulsar?: (casilla: Casilla) => void };
+type Props = {
+  casillas: Casilla[];
+  miembros: Miembro[];
+  onPulsar?: (casilla: Casilla) => void;
+  /** Letra más pequeña, para que quepa en un diálogo. */
+  escala?: number;
+};
 
-export function Carton({ casillas, miembros, onPulsar }: Props) {
+export function Carton({ casillas, miembros, onPulsar, escala = 1 }: Props) {
   const tamano = useTamanoLetra();
   const enLinea = casillasEnLinea(
     new Set(casillas.filter((c) => c.marcada_en).map((c) => c.posicion)),
@@ -115,7 +121,7 @@ export function Carton({ casillas, miembros, onPulsar }: Props) {
       total={casillas.length}
       casilla={(posicion) => {
         const c = casillas[posicion]!;
-        const fontSize = tamano(c.texto);
+        const fontSize = tamano(c.texto) * escala;
         return (
           <Toque
             key={posicion}

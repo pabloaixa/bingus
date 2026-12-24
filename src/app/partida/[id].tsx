@@ -1,10 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Boton, Cargando, Hoja, Pantalla, TextoError } from '@/componentes/basicos';
+import { Boton, Cargando, Hoja, Pantalla, Parrafo, TextoError } from '@/componentes/basicos';
 import { Carton, HOJA_CARTON } from '@/componentes/carton';
 import { Confirmar } from '@/componentes/confirmar';
 import { Presencia } from '@/componentes/flotante';
+import { FinIndividual } from '@/componentes/individual';
 import { Leyenda, Marcador } from '@/componentes/marcador';
 import {
   eliminarPartida,
@@ -56,7 +57,12 @@ export default function PartidaTerminada() {
     >
       <Stack.Screen options={{ title: t.partidaTerminada }} />
       <TextoError>{error}</TextoError>
-      {datos ? (
+      {datos?.partida.modo === 'individual' ? (
+        <>
+          <Parrafo>{`${datos.partida.titulo} · ${fechaCorta(datos.partida.terminada_en)}`}</Parrafo>
+          <FinIndividual partida={datos.partida} miembros={datos.grupo.miembros} yo={yo} />
+        </>
+      ) : datos ? (
         <>
           <Marcador
             titulo={datos.partida.titulo}

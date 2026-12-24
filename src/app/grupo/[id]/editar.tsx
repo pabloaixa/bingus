@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, View, type ScrollView, type TextInput } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Presencia } from '@/componentes/flotante';
-import { Boton, Campo, Cargando, Dialogo, Hoja, Pantalla, Parrafo, TextoError, useAccion } from '@/componentes/basicos';
-import { CartonPreparar, HOJA_CARTON } from '@/componentes/carton';
+import { Boton, Campo, Cargando, Dialogo, Pantalla, Parrafo, TextoError, useAccion } from '@/componentes/basicos';
+import { useEscribir, useGuardadoSolo } from '@/componentes/escribir';
 import { Marcador } from '@/componentes/marcador';
 import { empezarPartida, guardarBorrador, leerGrupo, mensajeDe, type PartidaConCasillas } from '@/lib/datos';
 import { textos, useTextos } from '@/lib/idioma';
@@ -47,44 +47,22 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
   });
   const { frases } = borrador;
   const total = frases.length;
-  const vacia = (desde: number) => {
-    for (let i = 1; i <= total; i++) if (!frases[(desde + i) % total]!.trim()) return (desde + i) % total;
-    return (desde + 1) % total;
-  };
-  const [elegida, setElegida] = useState(() =>
-    Math.max(
-      0,
-      frases.findIndex((f) => !f.trim()),
-    ),
-  );
   const [confirmando, setConfirmando] = useState<'empezar' | 'quitar' | null>(null);
   const { ocupado, error, ejecutar } = useAccion();
-  const { estado, guardarYa } = useGuardadoSolo(partida.id, borrador);
-  const campo = useRef<ComponentRef<typeof TextInput>>(null);
-  const lista = useRef<ComponentRef<typeof ScrollView>>(null);
-  const carton = useRef({ y: 0, alto: 0 });
-
-  const faltan = frases.filter((f) => !f.trim()).length;
-  const listo = faltan === 0 && Boolean(borrador.titulo.trim());
-
+  const { estado, guardarYa } = useGuardadoSolo(
+    borrador,
+    (b) => guardarBorrador(partida.id, b.titulo, b.frases),
+    (b) => Boolean(b.titulo.trim()),
+  );
   const cambiarFrases = (cambio: (frases: string[]) => string[]) =>
     setBorrador((b) => ({ ...b, frases: cambio(b.frases) }));
+  const { lista, fijo, carton, elegir, setElegida, faltan } = useEscribir(frases, cambiarFrases);
 
-  /** Elige la casilla y desliza el cartón hasta su fila si hace falta escribir en ella. */
-  const elegir = (posicion: number, deslizar = false) => {
-    setElegida(posicion);
-    campo.current?.focus();
-    if (!deslizar) return;
-    const { y, alto } = carton.current;
-    const fila = Math.floor(posicion / COLUMNAS);
-    // Deja a la vista también la fila de encima.
-    lista.current?.scrollTo({ y: y + Math.max(0, fila - 1) * (alto / (total / COLUMNAS)), animated: true });
-  };
+  const listo = faltan === 0 && Boolean(borrador.titulo.trim());
 
   const anadirFila = () => {
     cambiarFrases((f) => [...f, ...Array.from({ length: COLUMNAS }, () => '')]);
-    setElegida(total);
-    campo.current?.focus();
+    elegir(total);
   };
 
   const quitarFila = () => {
@@ -105,26 +83,7 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
     <Pantalla
       fondo={fondo.porEmpezar}
       ref={lista}
-      fijo={
-        <View style={e.escribir}>
-          <View style={e.frase}>
-            <Campo
-              ref={campo}
-              etiqueta={t.fraseNumero(elegida + 1, total)}
-              placeholder={t.algoQuePase}
-              value={frases[elegida]}
-              maxLength={60}
-              onChangeText={(texto) => cambiarFrases((f) => f.map((x, i) => (i === elegida ? texto : x)))}
-              onSubmitEditing={() => elegir(vacia(elegida), true)}
-              // La web todavía no entiende submitBehavior.
-              blurOnSubmit={false}
-              submitBehavior="submit"
-              returnKeyType="next"
-            />
-          </View>
-          <Boton texto={t.siguiente} tipo="secundario" onPress={() => elegir(vacia(elegida), true)} />
-        </View>
-      }
+      fijo={fijo}
     >
       <Stack.Screen options={{ title: t.preparar }} />
       <Marcador
@@ -133,15 +92,7 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
         total={total}
         detalle={t.tocaParaEscribir}
       />
-      <View
-        onLayout={({ nativeEvent: { layout } }) => {
-          carton.current = { y: layout.y, alto: layout.height };
-        }}
-      >
-        <Hoja estilo={HOJA_CARTON}>
-          <CartonPreparar frases={frases} elegida={elegida} onElegir={(p) => elegir(p)} />
-        </Hoja>
-      </View>
+      {carton}
       {total < MAXIMO ? <Boton texto={t.anadirFrases} tipo="secundario" onPress={anadirFila} /> : null}
       <View style={e.acciones}>
         <Boton texto={t.mezclarFrases} tipo="enlace" onPress={() => cambiarFrases((f) => mezclar(f))} />
@@ -190,46 +141,5 @@ function Formulario({ partida }: { partida: PartidaConCasillas }) {
 }
 
 const e = StyleSheet.create({
-  escribir: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  frase: { flex: 1, minWidth: 0 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 });
-
-const ESPERA = 700;
-
-/** Guarda el borrador poco después de cada cambio y también al salir de la pantalla. */
-function useGuardadoSolo(id: string, borrador: Borrador) {
-  const [estado, setEstado] = useState(() => textos().seGuardaSolo);
-  const guardado = useRef(borrador);
-  const actual = useRef(borrador);
-  // Los guardados van en fila para que uno viejo nunca pise a otro más nuevo.
-  const cola = useRef<Promise<void>>(Promise.resolve());
-
-  const guardarYa = useCallback(() => {
-    const tarea = cola.current.then(async () => {
-      const b = actual.current;
-      if (b === guardado.current || !b.titulo.trim()) return;
-      setEstado(textos().guardando);
-      try {
-        await guardarBorrador(id, b.titulo, b.frases);
-        guardado.current = b;
-        setEstado(textos().guardadoSolo);
-      } catch (e) {
-        setEstado(textos().sinGuardar(mensajeDe(e)));
-        throw e;
-      }
-    });
-    cola.current = tarea.catch(() => {});
-    return tarea;
-  }, [id]);
-
-  useEffect(() => {
-    actual.current = borrador;
-    const reloj = setTimeout(() => void guardarYa().catch(() => {}), ESPERA);
-    return () => clearTimeout(reloj);
-  }, [borrador, guardarYa]);
-
-  useEffect(() => () => void guardarYa().catch(() => {}), [guardarYa]);
-
-  return { estado, guardarYa };
-}

@@ -233,6 +233,98 @@ export const es = {
     `La ${nombre === null ? 'completaste tú' : `completó ${nombre}`}. Ahora, a por el cartón entero.`,
   verCarton: 'Ver el cartón',
 
+  // Elegir el modo
+  comoJugar: '¿Cómo vais\na jugar?',
+  comunitario: 'Comunitario',
+  comunitarioDetalle: 'Un cartón para todo el grupo. Lo completáis entre todos.',
+  individual: 'Individual',
+  individualDetalle: 'Cada uno escribe un cartón y juega con el de otra persona. Gana el primero.',
+
+  // Bingo individual: prepararlo y escribir los cartones
+  bingoIndividual: 'Bingo\nindividual',
+  casillasPorCarton: 'Casillas de cada cartón',
+  premioLinea: 'Premio de la primera línea',
+  queGana: 'Qué gana quien la haga',
+  premioEjemplo: 'Algo que cumpláis entre vosotros',
+  pedirCartones: 'Pedir los cartones',
+  escribiendoCartones: 'Escribiendo los cartones',
+  tuCarton: 'Tu cartón',
+  escribeCarton: 'Escribe un cartón para otra persona',
+  cartonSecreto: 'Nadie lo verá hasta el reparto, y a ti te tocará el de otro.',
+  faltanDelCarton: (n: number) => (n === 1 ? 'Falta 1 frase' : `Faltan ${n} frases`),
+  entregarCarton: 'Entregar mi cartón',
+  cartonesEntregados: 'Cartones entregados',
+  cartonEntregado: 'Cartón entregado',
+  llevaEscritas: (n: number, total: number) => `Escribiendo, ${n} de ${total}`,
+  sinEscribir: 'Sin empezar',
+  repartoSolo: 'Cuando entregue la última persona, los cartones se reparten solos.',
+  faltaGente: 'Para jugar hacen falta al menos dos personas.',
+  escribirMiCarton: 'Escribir mi cartón',
+  seguirMiCarton: 'Seguir con mi cartón',
+  cambiarMiCarton: 'Cambiar mi cartón',
+  repartirSin: (nombre: string | null) => `Repartir sin ${nombre ?? 'los que faltan'}`,
+  repartirTitulo: (nombres: string) => `¿Repartir sin ${nombres}?`,
+  repartirDetalle: 'Quien no ha entregado su cartón verá la partida, pero no jugará este bingo. No se puede deshacer.',
+  repartirAhora: 'Repartir ahora',
+  seguirEsperando: 'Seguir esperando',
+  cancelarBingo: 'Cancelar el bingo',
+  cancelarBingoTitulo: '¿Cancelar el bingo?',
+  cancelarBingoDetalle: 'Se borrarán los cartones que habéis escrito. No se puede deshacer.',
+
+  // Bingo individual: el reparto y la partida. Donde hay un nombre, null es quien está usando la app.
+  barajando: 'Barajando\nlos cartones',
+  paraTi: 'Este es\npara ti',
+  verMiCarton: 'Ver mi cartón',
+  juegasSiguiente: 'Juegas\nel siguiente',
+  juegasSiguienteDetalle: 'Este bingo ya está repartido. Toca a cualquiera para ver su cartón en directo.',
+  verSuCarton: 'Ver su cartón',
+  cartonDe: (nombre: string | null) => (nombre === null ? 'Tu cartón' : `El cartón de ${nombre}`),
+  premioDe: (nombre: string | null) =>
+    nombre === null ? 'Tu premio por la línea' : `Premio de la línea para ${nombre}`,
+  aUnaDelBingo: 'A una casilla del bingo',
+  lineaDe: (nombre: string | null) =>
+    nombre === null ? '¡Línea tuya! A por el bingo' : `La línea fue de ${nombre}. A por el bingo`,
+  conEstaLinea: '¡Con esta haces línea!',
+  conEstaLineaDetalle: (frase: string) =>
+    `¿Ha pasado de verdad? «${frase}». La primera línea ya no se puede deshacer.`,
+  cantarLinea: '¡Cantar línea!',
+  ultimaTuya: (frase: string) => `Con «${frase}» completas el cartón, ganas y termina la partida.`,
+  deTuLinea: 'Esta es de tu línea',
+  deTuLineaDetalle: 'Ya la has cantado, así que se queda marcada.',
+  lineaTitulo: (nombre: string | null) => (nombre === null ? '¡Primera línea!' : `¡Línea de ${nombre}!`),
+  lineaPremio: (nombre: string | null, premio: string) =>
+    nombre === null ? `Tu premio: ${premio}. Ahora, a por el bingo.` : `Su premio: ${premio}. El bingo sigue en juego.`,
+  finalizarPartida: 'Finalizar partida',
+  finalizarTitulo: '¿Finalizar la partida?',
+  finalizarDetalle: 'Gana quien más casillas haya marcado. No se puede deshacer.',
+  vaGanando: (nombre: string | null, n: number) =>
+    nombre === null ? `Ahora mismo ganas tú, con ${n}.` : `Ahora mismo gana ${nombre}, con ${n}.`,
+  vanEmpatados: (nombres: string, n: number) => `Ahora mismo hay empate a ${n}: ${nombres}.`,
+  nadieHaMarcado: 'Nadie ha marcado ninguna casilla.',
+  entendido: 'Entendido',
+
+  // Bingo individual: el final
+  ganaTitulo: (nombre: string | null) => (nombre === null ? '¡Has\nganado!' : `¡Gana\n${nombre}!`),
+  bingoTitulo: (nombre: string | null) => (nombre === null ? '¡Has hecho\nbingo!' : `¡Bingo de\n${nombre}!`),
+  bingoIndividualDetalle: (nombre: string | null) =>
+    nombre === null
+      ? 'Has completado tu cartón antes que nadie.'
+      : `${nombre} ha completado su cartón antes que nadie.`,
+  empateTitulo: 'Victoria\ncompartida',
+  sinGanador: 'Partida\nsin ganador',
+  ganaConMas: (nombre: string | null, n: number) =>
+    nombre === null
+      ? `Eres quien más ha marcado: ${n} de tu cartón.`
+      : `${nombre} es quien más ha marcado: ${n} de su cartón.`,
+  empateDeshecho: (n: number) => `Hubo empate a ${n}, y decidió la primera línea.`,
+  empateDetalle: (nombres: string, n: number) => `Empate a ${n}: ${nombres}.`,
+  quienEscribio: 'Quién escribió cada cartón',
+  conCartonDe: (nombre: string | null) =>
+    nombre === null ? 'Con el que escribiste tú' : `Con el cartón de ${nombre}`,
+  hizoLinea: 'Hizo la primera línea',
+  tocaParaVer: 'Toca a alguien para ver cómo quedó su cartón.',
+  finalizada: 'Partida finalizada',
+
   // Preparar
   preparar: 'Preparar bingo',
   sinBorrador: 'Este grupo no tiene ningún bingo en preparación.',
@@ -298,6 +390,10 @@ export const es = {
     esTuyo: 'El grupo es tuyo: para dejarlo tienes que eliminarlo.',
     nombre: 'El nombre debe tener entre 1 y 30 caracteres.',
     foto: 'Esa foto no es válida.',
+    premio: 'El premio debe tener entre 1 y 40 caracteres.',
+    yaEntregado: 'Ya has entregado tu cartón.',
+    dosCartones: 'Hacen falta al menos dos cartones para repartir.',
+    lineaCantada: 'Esa casilla es de la línea que ya has cantado.',
   },
 };
 
