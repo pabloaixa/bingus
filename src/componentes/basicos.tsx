@@ -1,4 +1,5 @@
 import { Stack, useFocusEffect } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import {
   createContext,
   use,
@@ -26,11 +27,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mensajeDe } from '@/lib/datos';
-import { useTextos } from '@/lib/idioma';
+import { textos, useTextos } from '@/lib/idioma';
 import { ANCHO_MAXIMO, color, COLORES, fondo as fondos, letra } from '@/lib/tema';
 
 import { useCampoALaVista, useZonaCampos, ZonaCampos } from './a-la-vista';
-import { Entra, muelle, Sacude, suave, Toque, useDesenfoque, useTono, useValor } from './animaciones';
+import { Entra, muelle, Quietas, Sacude, suave, Toque, useDesenfoque, useTono, useValor } from './animaciones';
 import { Flotante } from './flotante';
 import { Icono, type NombreIcono } from './iconos';
 
@@ -164,7 +165,7 @@ export const TextoError = ({ children }: { children: ReactNode }) =>
 
 /** Tres bolas de bingo que botan por turnos. Si la espera es corta, no llegan a verse. */
 export const Cargando = () => (
-  <View style={[e.lleno, e.centro]} role="progressbar" aria-label={useTextos().cargando}>
+  <View style={[e.lleno, e.centro]} role="progressbar" aria-label={textos().cargando}>
     <Entra orden={5} style={e.bolas}>
       {[1, 2, 3].map((i) => (
         <BolaCargando key={i} tono={COLORES[i]!} turno={i} />
@@ -189,6 +190,18 @@ function BolaCargando({ tono, turno }: { tono: string; turno: number }) {
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, -22] });
   return <Animated.View style={[e.bolaCargando, { backgroundColor: tono, transform: [{ translateY }] }]} />;
 }
+
+/**
+ * Las bolas mientras se abre la app, por encima de todo. Siguen a las que enseña el sistema
+ * (assets/arranque.xml) o el navegador (public/index.html), así que están desde el primer momento.
+ */
+export const Arranque = () => (
+  <View style={[StyleSheet.absoluteFill, e.arranque]} onLayout={SplashScreen.hide}>
+    <Quietas value={true}>
+      <Cargando />
+    </Quietas>
+  </View>
+);
 
 type PropsBoton = {
   texto: string;
@@ -393,6 +406,7 @@ export function useAccion() {
 const e = StyleSheet.create({
   lleno: { flex: 1 },
   recorte: { overflow: 'hidden' },
+  arranque: { backgroundColor: fondos.jugando },
   bolas: { flexDirection: 'row', gap: 8 },
   bolaCargando: { width: 20, height: 20, borderRadius: 10 },
   centro: { alignItems: 'center', justifyContent: 'center' },

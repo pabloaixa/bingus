@@ -17,12 +17,13 @@ const config: ExpoConfig = {
     versionCode: Math.max(numero, 1),
     // Para instalar las versiones nuevas desde la propia app.
     permissions: ['REQUEST_INSTALL_PACKAGES'],
-    adaptiveIcon: { foregroundImage: './assets/icono-adaptable.png', backgroundColor: '#1F1B4D' },
+    adaptiveIcon: { foregroundImage: './assets/icono-adaptable.png', backgroundColor: '#FFCB3D' },
   },
   web: { output: 'single', favicon: './assets/icono.png' },
   plugins: [
     'expo-router',
     'expo-status-bar',
+    ['expo-splash-screen', { backgroundColor: '#FFCB3D', android: { drawable: { icon: './assets/arranque.xml' } } }],
     'expo-localization',
     ['expo-image-picker', { cameraPermission: 'Para hacer tu foto o la del grupo.', microphonePermission: false }],
   ],

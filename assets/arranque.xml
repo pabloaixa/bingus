@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lo primero que se ve al abrir la app en Android, mientras arranca: las mismas tres bolas que
+  Cargando (src/componentes/basicos.tsx), con su tamaño, colores, sitio y bote. Si cambian allí,
+  hay que cambiarlas aquí y en public/index.html. Antes de Android 12 el sistema las enseña quietas.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+      <group android:name="azul">
+        <path
+          android:fillColor="#86A8FF"
+          android:pathData="M106,144a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
+      </group>
+      <group android:name="naranja">
+        <path
+          android:fillColor="#FF8261"
+          android:pathData="M134,144a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
+      </group>
+      <group android:name="verde">
+        <path
+          android:fillColor="#5FD0A5"
+          android:pathData="M162,144a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
+      </group>
+    </vector>
+  </aapt:attr>
+  <target android:name="azul">
+    <aapt:attr name="android:animation">
+      <objectAnimator
+        android:duration="2080"
+        android:interpolator="@android:interpolator/linear"
+        android:repeatCount="4"
+        android:startOffset="0">
+        <propertyValuesHolder android:propertyName="translateY" android:valueType="floatType">
+          <keyframe android:fraction="0" android:value="0" android:valueType="floatType" />
+          <keyframe android:fraction="0.125" android:value="-22" android:valueType="floatType" android:interpolator="@android:interpolator/decelerate_cubic" />
+          <keyframe android:fraction="0.227" android:value="5.5" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="0.329" android:value="-1.4" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="0.431" android:value="0" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="1" android:value="0" android:valueType="floatType" />
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="naranja">
+    <aapt:attr name="android:animation">
+      <objectAnimator
+        android:duration="2080"
+        android:interpolator="@android:interpolator/linear"
+        android:repeatCount="4"
+        android:startOffset="110">
+        <propertyValuesHolder android:propertyName="translateY" android:valueType="floatType">
+          <keyframe android:fraction="0" android:value="0" android:valueType="floatType" />
+          <keyframe android:fraction="0.125" android:value="-22" android:valueType="floatType" android:interpolator="@android:interpolator/decelerate_cubic" />
+          <keyframe android:fraction="0.227" android:value="5.5" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="0.329" android:value="-1.4" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="0.431" android:value="0" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="1" android:value="0" android:valueType="floatType" />
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="verde">
+    <aapt:attr name="android:animation">
+      <objectAnimator
+        android:duration="2080"
+        android:interpolator="@android:interpolator/linear"
+        android:repeatCount="4"
+        android:startOffset="220">
+        <propertyValuesHolder android:propertyName="translateY" android:valueType="floatType">
+          <keyframe android:fraction="0" android:value="0" android:valueType="floatType" />
+          <keyframe android:fraction="0.125" android:value="-22" android:valueType="floatType" android:interpolator="@android:interpolator/decelerate_cubic" />
+          <keyframe android:fraction="0.227" android:value="5.5" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="0.329" android:value="-1.4" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="0.431" android:value="0" android:valueType="floatType" android:interpolator="@android:interpolator/accelerate_decelerate" />
+          <keyframe android:fraction="1" android:value="0" android:valueType="floatType" />
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+</animated-vector>

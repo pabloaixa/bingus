@@ -1,0 +1,45 @@
+name: Prueba del arranque (temporal)
+on:
+  push:
+    branches: [claude/project-thread-o12yut]
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17, cache: gradle, cache-dependency-path: package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild -p android --no-install
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk bingus.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: x86, path: bingus.apk, retention-days: 1 }
+  movil:
+    needs: compilar
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { api: [30, 31, 34, 36] } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with: { name: x86 }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y ffmpeg >/dev/null
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/arranque.sh
+      - run: |
+          for f in tira.jpg icono.jpg; do echo "INICIO $f"; base64 -w 3000 $f; echo "FIN $f"; done
