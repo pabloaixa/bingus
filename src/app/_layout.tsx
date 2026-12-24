@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { AvisoVersion } from '@/componentes/aviso-version';
 import { Arranque, Parrafo, Titulo } from '@/componentes/basicos';
@@ -27,6 +27,9 @@ export default function Raiz() {
     [letra.negrita]: require('../../assets/fuentes/InstrumentSans_700Bold.ttf'),
   });
   // Si la letra no llega a cargar, la app funciona igual con la del sistema.
+  useEffect(() => {
+    if (abierta && Platform.OS === 'web') document.getElementById('arranque')?.remove();
+  }, [abierta]);
   const conLetra = listas || fallo !== null;
   const abrir = () => setAbierta(true);
   return (
@@ -43,8 +46,9 @@ export default function Raiz() {
           )}
         </ProveedorIdioma>
       ) : null}
-      {/* Siempre en el mismo sitio, para que las bolas no vuelvan a empezar en cada paso de la espera. */}
-      {abierta ? null : <Arranque />}
+      {/* Siempre en el mismo sitio, para que las bolas no vuelvan a empezar en cada paso de la espera.
+          En la web ya están en public/index.html, antes de que llegue la app. */}
+      {abierta || Platform.OS === 'web' ? null : <Arranque />}
     </>
   );
 }

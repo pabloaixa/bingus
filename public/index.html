@@ -17,8 +17,8 @@
       /* Edge pone su propio ojo en las contraseñas, y la app ya tiene el suyo. */
       input::-ms-reveal { display: none; }
       #root { display: flex; height: 100%; flex: 1; }
-      /* Las mismas bolas que Cargando (src/componentes/basicos.tsx), hasta que llega la app. */
-      #arranque { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; }
+      /* Las mismas bolas que Cargando (src/componentes/basicos.tsx), hasta que la app está lista y las quita (_layout.tsx). */
+      #arranque { position: fixed; inset: 0; background: #FFCB3D; display: flex; align-items: center; justify-content: center; gap: 8px; }
       #arranque i { width: 20px; height: 20px; border-radius: 50%; animation: bote 2.08s ease-in-out infinite; }
       #arranque i:nth-child(1) { background: #86A8FF; }
       #arranque i:nth-child(2) { background: #FF8261; animation-delay: 0.11s; }
@@ -34,7 +34,8 @@
     </style>
   </head>
   <body>
-    <noscript>Bingus necesita JavaScript para funcionar.</noscript>
-    <div id="root"><div id="arranque" aria-hidden="true"><i></i><i></i><i></i></div></div>
+    <noscript><style>#arranque { display: none !important; }</style>Bingus necesita JavaScript para funcionar.</noscript>
+    <div id="root"></div>
+    <div id="arranque" aria-hidden="true"><i></i><i></i><i></i></div>
   </body>
 </html>

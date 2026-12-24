@@ -192,8 +192,8 @@ function BolaCargando({ tono, turno }: { tono: string; turno: number }) {
 }
 
 /**
- * Las bolas mientras se abre la app, por encima de todo. Siguen a las que enseña el sistema
- * (assets/arranque.xml) o el navegador (public/index.html), así que están desde el primer momento.
+ * Las bolas mientras se abre la app, por encima de todo. Siguen a las que enseña Android
+ * (assets/arranque.xml), así que están desde el primer momento. En la web salen de public/index.html.
  */
 export const Arranque = () => (
   <View style={[StyleSheet.absoluteFill, e.arranque]} onLayout={SplashScreen.hide}>
