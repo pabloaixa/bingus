@@ -76,8 +76,17 @@ function Cuenta() {
 }
 
 const abrir = (id: string) => router.push({ pathname: '/grupo/[id]', params: { id } });
-const hechas = (p: PartidaConCasillas) =>
-  p.casillas.filter((c) => (p.estado === 'borrador' ? c.texto : c.marcada_en)).length;
+
+/** Lo que cuenta la tarjeta de un bingo. En el individual, el cartón propio; es null si no se juega. */
+function cuentaDe(p: PartidaConCasillas, yo?: string) {
+  if (p.estado === 'escribiendo') {
+    return { hechas: p.participantes.filter((x) => x.entregado).length, total: p.participantes.length, casillas: [] };
+  }
+  const casillas = p.modo === 'comunitario' ? p.casillas : p.participantes.find((x) => x.id === yo)?.casillas;
+  if (!casillas) return null;
+  const hechas = casillas.filter((c) => (p.estado === 'borrador' ? c.texto : c.marcada_en)).length;
+  return { hechas, total: casillas.length, casillas };
+}
 
 function MisGrupos({ codigo }: { codigo?: string }) {
   const t = useTextos();
@@ -137,7 +146,7 @@ function MisGrupos({ codigo }: { codigo?: string }) {
       <TextoError>{errorLista}</TextoError>
       {vacio ? <Parrafo>{t.sinGruposDetalle}</Parrafo> : null}
       {jugando.map((g, i) => {
-        const tarjeta = <EnJuego grupo={g} partida={g.ultima!} />;
+        const tarjeta = <EnJuego grupo={g} partida={g.ultima!} yo={yo} />;
         return (
           <Entra key={g.id} orden={1 + i}>
             <Sale fuera={g.id === yendose} hueco={14} onFin={seFue}>
@@ -151,7 +160,7 @@ function MisGrupos({ codigo }: { codigo?: string }) {
       {otros.length > 0 ? (
         <Hoja estilo={e.lista} orden={1 + jugando.length}>
           {otros.map((g, i) => {
-            const fila = <Fila grupo={g} tono={COLORES[(i + 1) % COLORES.length]!} />;
+            const fila = <Fila grupo={g} tono={COLORES[(i + 1) % COLORES.length]!} yo={yo} />;
             // La fila llega hasta los bordes de la hoja, para que al levantarla tenga su misma forma.
             const forma = [e.enHoja, i === 0 ? e.primera : e.conRaya, i === otros.length - 1 && e.ultima];
             return (
@@ -211,35 +220,53 @@ function MisGrupos({ codigo }: { codigo?: string }) {
   );
 }
 
-const EnJuego = ({ grupo, partida }: { grupo: GrupoConPartida; partida: PartidaConCasillas }) => (
-  <View style={e.enJuego}>
-    <View style={e.cabecera}>
-      <Avatar nombre={grupo.nombre} foto={grupo.foto} tono={COLORES[0]} />
-      <View style={e.textos}>
-        <Text style={e.nombreEnJuego}>{grupo.nombre}</Text>
-        <Text style={e.titulo}>{partida.titulo}</Text>
-      </View>
-    </View>
-    <View style={e.progreso}>
-      <Numero hechas={hechas(partida)} total={partida.casillas.length} />
-      <MiniCarton casillas={partida.casillas} miembros={grupo.miembros} />
-    </View>
-  </View>
-);
+type PropsEnJuego = { grupo: GrupoConPartida; partida: PartidaConCasillas; yo?: string };
 
-function Fila({ grupo, tono }: { grupo: GrupoConPartida; tono: string }) {
+function EnJuego({ grupo, partida, yo }: PropsEnJuego) {
+  const t = useTextos();
+  const cuenta = cuentaDe(partida, yo);
+  return (
+    <View style={e.enJuego}>
+      <View style={e.cabecera}>
+        <Avatar nombre={grupo.nombre} foto={grupo.foto} tono={COLORES[0]} />
+        <View style={e.textos}>
+          <Text style={e.nombreEnJuego}>{grupo.nombre}</Text>
+          <Text style={e.titulo}>{partida.titulo}</Text>
+        </View>
+      </View>
+      {cuenta ? (
+        <View style={e.progreso}>
+          <Numero hechas={cuenta.hechas} total={cuenta.total} />
+          <MiniCarton casillas={cuenta.casillas} miembros={grupo.miembros} />
+        </View>
+      ) : (
+        <Text style={e.nota}>{t.juegasSiguiente.replace('\n', ' ')}</Text>
+      )}
+    </View>
+  );
+}
+
+function Fila({ grupo, tono, yo }: { grupo: GrupoConPartida; tono: string; yo?: string }) {
   const t = useTextos();
   const p = grupo.ultima;
+  const cuenta = p && cuentaDe(p, yo);
+  const nota = !p
+    ? t.sinBingos
+    : p.estado === 'borrador'
+      ? t.preparandoBingo
+      : p.estado === 'escribiendo'
+        ? t.escribiendoCartones
+        : resultado(p);
   return (
     <View style={e.fila}>
       <Avatar nombre={grupo.nombre} foto={grupo.foto} tono={tono} />
       <View style={e.textos}>
         <Text style={e.nombre}>{grupo.nombre}</Text>
-        <Text style={e.nota}>{!p ? t.sinBingos : p.estado === 'borrador' ? t.preparandoBingo : resultado(p)}</Text>
+        <Text style={e.nota}>{nota}</Text>
       </View>
-      {p ? (
+      {cuenta ? (
         <Text style={e.nombre}>
-          {hechas(p)}/{p.casillas.length}
+          {cuenta.hechas}/{cuenta.total}
         </Text>
       ) : null}
     </View>

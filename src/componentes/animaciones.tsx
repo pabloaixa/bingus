@@ -45,6 +45,15 @@ export const suave = (valor: Animated.Value, toValue: number, duration: number, 
     useNativeDriver,
   });
 
+/** Llena un dibujo hasta donde toque. Los trazos no los puede animar el sistema. */
+export const llenar = (valor: Animated.Value, toValue: number) =>
+  Animated.timing(valor, {
+    toValue,
+    duration: quieto ? 0 : 600,
+    easing: Easing.out(Easing.cubic),
+    useNativeDriver: false,
+  });
+
 /** Con la misma duración y el mismo ritmo que Android al cambiar de pantalla. */
 export const deslizar = (valor: Animated.Value) =>
   Animated.timing(valor, {

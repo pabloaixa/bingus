@@ -219,6 +219,95 @@ export const en: Textos = {
   lineaDetalle: (nombre) => `${nombre ?? 'You'} completed it. Now for the whole card.`,
   verCarton: 'See the card',
 
+  // Elegir el modo
+  comoJugar: 'How will\nyou play?',
+  comunitario: 'Shared',
+  comunitarioDetalle: 'One card for the whole group. You complete it together.',
+  individual: 'Individual',
+  individualDetalle: 'Everyone writes a card and plays with someone else’s. First to finish wins.',
+
+  // Bingo individual: prepararlo y escribir los cartones
+  bingoIndividual: 'Individual\nbingo',
+  casillasPorCarton: 'Squares on each card',
+  premioLinea: 'Prize for the first line',
+  queGana: 'What the winner gets',
+  premioEjemplo: 'Something you settle among yourselves',
+  pedirCartones: 'Ask for the cards',
+  escribiendoCartones: 'Writing the cards',
+  tuCarton: 'Your card',
+  escribeCarton: 'Write a card for someone else',
+  cartonSecreto: 'No one will see it until the cards are dealt, and you’ll get someone else’s.',
+  faltanDelCarton: (n) => (n === 1 ? '1 phrase to go' : `${n} phrases to go`),
+  entregarCarton: 'Hand in my card',
+  cartonesEntregados: 'Cards handed in',
+  cartonEntregado: 'Card handed in',
+  llevaEscritas: (n, total) => `Writing, ${n} of ${total}`,
+  sinEscribir: 'Not started',
+  repartoSolo: 'Once the last person hands theirs in, the cards are dealt automatically.',
+  faltaGente: 'You need at least two people to play.',
+  escribirMiCarton: 'Write my card',
+  seguirMiCarton: 'Keep writing my card',
+  cambiarMiCarton: 'Change my card',
+  repartirSin: (nombre) => (nombre === null ? 'Deal without the others' : `Deal without ${nombre}`),
+  repartirTitulo: (nombres) => `Deal without ${nombres}?`,
+  repartirDetalle: 'Anyone who hasn’t handed in a card will see the game but won’t play this bingo. This can’t be undone.',
+  repartirAhora: 'Deal now',
+  seguirEsperando: 'Keep waiting',
+  cancelarBingo: 'Cancel the bingo',
+  cancelarBingoTitulo: 'Cancel the bingo?',
+  cancelarBingoDetalle: 'The cards you’ve all written will be deleted. This can’t be undone.',
+
+  // Bingo individual: el reparto y la partida
+  barajando: 'Shuffling\nthe cards',
+  paraTi: 'This one’s\nfor you',
+  verMiCarton: 'See my card',
+  juegasSiguiente: 'You’re in\nthe next one',
+  juegasSiguienteDetalle: 'The cards for this bingo are already dealt. Tap anyone to see their card live.',
+  verSuCarton: 'See their card',
+  cartonDe: (nombre) => (nombre === null ? 'Your card' : `${nombre}’s card`),
+  premioDe: (nombre) => (nombre === null ? 'Your prize for the line' : `Line prize for ${nombre}`),
+  aUnaDelBingo: 'One square away from bingo',
+  lineaDe: (nombre) =>
+    nombre === null ? 'The line is yours! Now for the bingo' : `${nombre} got the line. Now for the bingo`,
+  conEstaLinea: 'This one makes a line!',
+  conEstaLineaDetalle: (frase) => `Did it really happen? “${frase}”. The first line can’t be undone.`,
+  cantarLinea: 'Call line!',
+  ultimaTuya: (frase) => `With “${frase}” you complete the card, win and end the game.`,
+  deTuLinea: 'This one’s in your line',
+  deTuLineaDetalle: 'You’ve already called it, so it stays marked.',
+  lineaTitulo: (nombre) => (nombre === null ? 'First line!' : `${nombre} got a line!`),
+  lineaPremio: (nombre, premio) =>
+    nombre === null ? `Your prize: ${premio}. Now for the bingo.` : `Their prize: ${premio}. The bingo is still on.`,
+  finalizarPartida: 'End game',
+  finalizarTitulo: 'End the game?',
+  finalizarDetalle: 'Whoever has marked the most squares wins. This can’t be undone.',
+  vaGanando: (nombre, n) =>
+    nombre === null ? `Right now you’re winning, with ${n}.` : `Right now ${nombre} is winning, with ${n}.`,
+  vanEmpatados: (nombres, n) => `Right now it’s a tie at ${n}: ${nombres}.`,
+  nadieHaMarcado: 'No one has marked any squares.',
+  entendido: 'Got it',
+
+  // Bingo individual: el final
+  ganaTitulo: (nombre) => (nombre === null ? 'You\nwin!' : `${nombre}\nwins!`),
+  bingoTitulo: (nombre) => (nombre === null ? 'You got\nbingo!' : `Bingo for\n${nombre}!`),
+  bingoIndividualDetalle: (nombre) =>
+    nombre === null
+      ? 'You completed your card before anyone else.'
+      : `${nombre} completed their card before anyone else.`,
+  empateTitulo: 'Shared\nwin',
+  sinGanador: 'No one\nwins',
+  ganaConMas: (nombre, n) =>
+    nombre === null
+      ? `You marked the most: ${n} on your card.`
+      : `${nombre} marked the most: ${n} on their card.`,
+  empateDeshecho: (n) => `It was a tie at ${n}, decided by the first line.`,
+  empateDetalle: (nombres, n) => `Tied at ${n}: ${nombres}.`,
+  quienEscribio: 'Who wrote each card',
+  conCartonDe: (nombre) => (nombre === null ? 'With the one you wrote' : `With ${nombre}’s card`),
+  hizoLinea: 'Got the first line',
+  tocaParaVer: 'Tap someone to see how their card ended up.',
+  finalizada: 'Game ended',
+
   preparar: 'Prepare bingo',
   sinBorrador: 'This group has no bingo being prepared.',
   volverAlGrupo: 'Back to the group',
@@ -281,5 +370,9 @@ export const en: Textos = {
     esTuyo: 'The group is yours: to leave it you have to delete it.',
     nombre: 'The name must have between 1 and 30 characters.',
     foto: 'That photo isn’t valid.',
+    premio: 'The prize must be 1 to 40 characters long.',
+    yaEntregado: 'You’ve already handed in your card.',
+    dosCartones: 'You need at least two cards to deal.',
+    lineaCantada: 'That square is in the line you’ve already called.',
   },
 };
