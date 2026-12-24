@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import {
@@ -24,7 +24,7 @@ import { color, fondo, letra } from '@/lib/tema';
 import { useCelebracion } from '@/lib/usar-celebracion';
 import { useMarcas } from '@/lib/usar-marcas';
 
-import { Entra, Toque } from './animaciones';
+import { Entra, llenar, Toque, useValor } from './animaciones';
 import { Avatar } from './avatar';
 import { Boton, Dialogo, Hoja, Parrafo, Portada, TextoError, Titulo, useAccion } from './basicos';
 import { Bolas } from './bolas';
@@ -442,6 +442,37 @@ const ARO = { lado: 54, grosor: 4 };
 const RADIO_ARO = (ARO.lado - ARO.grosor) / 2;
 const VUELTA = 2 * Math.PI * RADIO_ARO;
 
+const CircleAnimado = Animated.createAnimatedComponent(Circle);
+
+/** El aro que rodea una cara. Va hasta `parte`, de 0 a 1, cada vez que cambia. */
+function Aro({ parte }: { parte: number }) {
+  const v = useValor(0);
+  useEffect(() => {
+    const animacion = llenar(v, parte);
+    animacion.start();
+    return () => animacion.stop();
+  }, [v, parte]);
+  const forma = {
+    cx: ARO.lado / 2,
+    cy: ARO.lado / 2,
+    r: RADIO_ARO,
+    fill: 'none',
+    strokeWidth: ARO.grosor,
+  };
+  return (
+    <Svg width={ARO.lado} height={ARO.lado} style={StyleSheet.absoluteFill} aria-hidden>
+      <Circle {...forma} stroke="rgba(12, 12, 12, 0.16)" />
+      <CircleAnimado
+        {...forma}
+        stroke={color.tinta}
+        strokeDasharray={[VUELTA, VUELTA]}
+        strokeDashoffset={v.interpolate({ inputRange: [0, 1], outputRange: [VUELTA, 0] })}
+        transform={`rotate(-90 ${ARO.lado / 2} ${ARO.lado / 2})`}
+      />
+    </Svg>
+  );
+}
+
 type PropsCarrera = {
   jugadores: Participante[];
   miembros: Miembro[];
@@ -474,21 +505,7 @@ function Carrera({ jugadores, miembros, yo, lineaPor, onMirar }: PropsCarrera) {
             style={e.corredor}
           >
             <View style={e.aro}>
-              <Svg width={ARO.lado} height={ARO.lado} style={StyleSheet.absoluteFill} aria-hidden>
-                {(['rgba(12, 12, 12, 0.16)', color.tinta] as const).map((tono, i) => (
-                  <Circle
-                    key={tono}
-                    cx={ARO.lado / 2}
-                    cy={ARO.lado / 2}
-                    r={RADIO_ARO}
-                    fill="none"
-                    stroke={tono}
-                    strokeWidth={ARO.grosor}
-                    strokeDasharray={[i ? (VUELTA * marcadas) / p.casillas.length : VUELTA, VUELTA]}
-                    transform={`rotate(-90 ${ARO.lado / 2} ${ARO.lado / 2})`}
-                  />
-                ))}
-              </Svg>
+              <Aro parte={marcadas / p.casillas.length} />
               <Avatar nombre={nombre ?? m?.nombre ?? ''} foto={m?.foto} lado={40} tono={colorDe(miembros, p.id)} />
               {p.id === lineaPor ? (
                 <View style={e.conLinea}>
