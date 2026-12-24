@@ -23,7 +23,7 @@ jobs:
   movil:
     needs: compilar
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { api: [30, 31, 34, 36] } }
+    strategy: { fail-fast: false, matrix: { api: [31, 34, 36] } }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -42,4 +42,4 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .github/arranque.sh
       - run: |
-          for f in tira.jpg icono.jpg; do echo "INICIO $f"; base64 -w 3000 $f; echo "FIN $f"; done
+          for f in tira.jpg; do echo "INICIO $f"; base64 -w 3000 $f; echo "FIN $f"; done

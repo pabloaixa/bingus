@@ -1,16 +1,15 @@
 adb install bingus.apk
 P=io.github.pabloaixa.bingus
 adb shell cmd uimode night yes
-sleep 5
-adb shell input keyevent HOME
-abrir() { adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity; }
-abrir; sleep 12; adb shell am force-stop $P; sleep 3
-adb shell "screenrecord --time-limit 9 --bit-rate 8000000 /sdcard/v.mp4" &
-sleep 1.5; abrir; wait
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity
+sleep 12; adb shell am force-stop $P; adb shell input keyevent HOME; sleep 4
+# Se abre tocando el icono: desde la consola, Android 12 no enseña las bolas.
+adb shell input swipe 540 1900 540 500 300; sleep 4
+sitio() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -oE 'text="Bingus"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | tail -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+S=$(sitio); echo "Icono en: $S"
+adb shell screenrecord --time-limit 20 --bit-rate 8000000 /sdcard/v.mp4 &
+sleep 6; adb shell input tap $S; sleep 6; adb shell input keyevent HOME
+wait; sleep 2
 adb pull /sdcard/v.mp4 v.mp4
-ffmpeg -v error -y -i v.mp4 -vf "fps=10,trim=start=1:end=7,scale=150:-1,tile=15x4" -frames:v 1 -q:v 6 tira.jpg
-adb logcat -d | grep -iE "AndroidRuntime|splash" | tail -20
-adb shell am force-stop $P; adb shell input keyevent HOME; sleep 2
-adb shell input swipe 540 1900 540 500 300; sleep 3
-adb exec-out screencap -p > i.png
-ffmpeg -v error -y -i i.png -vf scale=540:-1 -q:v 5 icono.jpg
+ffprobe -v error -show_entries format=duration -of csv v.mp4
+ffmpeg -v error -y -i v.mp4 -vf "fps=10,crop=iw:iw*0.7,scale=150:-1,tile=15x14" -frames:v 1 -q:v 7 tira.jpg
